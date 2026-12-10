@@ -89,11 +89,25 @@
   };
 
   let time = 0;
+  let clock = null;
+  let cur = 0.08;
+  let glowT = 0;
+  const meteors = [];
+  let meteorT = 0;
   let sunU = 0;
+
+  function setClock(c) {
+    clock = (c === null || c === undefined) ? null : c;
+  }
 
   function update(dt) {
     time += dt;
-    const phase = (time / DAY + 0.08) % 1;
+    const target = clock === null ? (time / DAY + 0.08) % 1 : (clock + 0.08) % 1;
+    let diff = target - cur;
+    diff -= Math.round(diff);
+    cur = dt > 0 ? cur + diff * Math.min(1, dt * 1.5) : target;
+    cur = ((cur % 1) + 1) % 1;
+    const phase = cur;
     light.phase = phase;
     light.night = nightAmount(phase);
     light.mirage = Math.max(0, 1 - Math.abs(phase - 0.3) / 0.14);
@@ -110,6 +124,27 @@
     light.ambient = a[5] + (b[5] - a[5]) * t;
 
     sunU = (phase - 0.01) / 0.54;
+
+    glowT = Math.max(0, 1 - Math.abs(phase - 0.53) / 0.07, 1 - Math.abs(phase - 0.97) / 0.05);
+
+    meteorT -= dt;
+    if (light.night > 0.5 && meteorT <= 0) {
+      meteorT = 2 + Math.random() * 5;
+      meteors.push({
+        x: 0.15 + Math.random() * 0.8,
+        y: 0.04 + Math.random() * 0.3,
+        vx: -(0.35 + Math.random() * 0.25),
+        vy: 0.12 + Math.random() * 0.1,
+        life: 1
+      });
+    }
+    for (let i = meteors.length - 1; i >= 0; i--) {
+      const m = meteors[i];
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      m.life -= dt * 1.4;
+      if (m.life <= 0) meteors.splice(i, 1);
+    }
   }
 
   function drawSun(ctx, cam) {
@@ -199,7 +234,45 @@
       ctx.globalAlpha = 1;
     }
 
+    if (meteors.length > 0) {
+      ctx.save();
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < meteors.length; i++) {
+        const m = meteors[i];
+        const x = m.x * cam.w;
+        const y = m.y * cam.h;
+        const tx = x - m.vx * cam.w * 0.18;
+        const ty = y - m.vy * cam.h * 0.18;
+        const a = m.life * light.night;
+        const tail = ctx.createLinearGradient(x, y, tx, ty);
+        tail.addColorStop(0, 'rgba(255,250,235,' + a + ')');
+        tail.addColorStop(1, 'rgba(255,250,235,0)');
+        ctx.strokeStyle = tail;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,' + a + ')';
+        ctx.beginPath();
+        ctx.arc(x, y, 1.6, 0, TWO_PI);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     drawSun(ctx, cam);
+
+    if (glowT > 0.01) {
+      ctx.save();
+      const glow = ctx.createLinearGradient(0, cam.h * 0.3, 0, cam.h * 0.78);
+      glow.addColorStop(0, 'rgba(255,140,60,0)');
+      glow.addColorStop(0.65, 'rgba(255,150,70,' + (0.32 * glowT) + ')');
+      glow.addColorStop(1, 'rgba(255,190,110,' + (0.18 * glowT) + ')');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, cam.h * 0.3, cam.w, cam.h * 0.48);
+      ctx.restore();
+    }
 
     if (light.night > 0.02) {
       ctx.save();
@@ -214,6 +287,6 @@
     }
   }
 
-  SW.sky = { update, draw, light };
+  SW.sky = { update, draw, light, setClock };
   update(0);
 })();

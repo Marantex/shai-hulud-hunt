@@ -116,7 +116,7 @@
       const m = mines[i];
       if (Math.hypot(worm.x - m.x, worm.y - m.y) < MINE_R + 30) {
         mines.splice(i, 1);
-        events.push({ x: m.x, y: m.y, hit: true, kind: 'mine' });
+        events.push({ x: m.x, y: m.y, hit: true, near: false, kind: 'mine' });
       }
     }
     for (let i = 0; i < blasts.length; i++) {
@@ -124,9 +124,11 @@
       if (bl.checked) continue;
       bl.checked = true;
       const mid = worm.segs[Math.floor(worm.segs.length / 2)];
-      const hit = Math.hypot(worm.x - bl.x, worm.y - bl.y) < BLAST_R ||
-        (mid ? Math.hypot(mid.x - bl.x, mid.y - bl.y) < BLAST_R : false);
-      events.push({ x: bl.x, y: bl.y, hit: hit, kind: 'bomb' });
+      const d = Math.min(Math.hypot(worm.x - bl.x, worm.y - bl.y),
+        mid ? Math.hypot(mid.x - bl.x, mid.y - bl.y) : Infinity);
+      const hit = d < BLAST_R;
+      const near = !hit && d < BLAST_R + 90;
+      events.push({ x: bl.x, y: bl.y, hit: hit, near: near, kind: 'bomb' });
     }
     return events;
   }

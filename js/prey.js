@@ -6,6 +6,8 @@
   let spawnT = 0;
   let time = 0;
   let nextId = 1;
+  let storm = 0;
+  function setStorm(s) { storm = s; }
 
   const KINDS = {
     smuggler: { r: 14, pts: 10, food: 12, alt: null, speed: 45 },
@@ -112,7 +114,7 @@
         if (Math.abs(p.x - p.home) > 900 && (p.x - p.home) * p.dir > 0) p.dir = -p.dir;
       }
 
-      p.x += p.dir * speed * dt;
+      p.x += p.dir * speed * (1 - 0.45 * storm) * dt;
       if (p.x < Wd.WALL + 40) {
         p.x = Wd.WALL + 40;
         p.dir = 1;
@@ -176,5 +178,11 @@
     return list.length;
   }
 
-  SW.prey = { reset, update, draw, tryEat, radar, count };
+  function add(kind, x) {
+    spawn(kind, { x: -1e9 });
+    const p = list[list.length - 1];
+    p.x = x; p.home = x; setAltitude(p);
+  }
+
+  SW.prey = { reset, update, draw, tryEat, radar, count, setStorm, add };
 })();

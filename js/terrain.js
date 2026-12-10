@@ -18,6 +18,9 @@
   const TUNNEL_MIN_STEP = 14;
 
   const tunnels = [];
+  const TRACK_MAX = 500;
+  const TRACK_AGE = 10;
+  const tracks = [];
 
   function frac(v) {
     return v - Math.floor(v);
@@ -67,10 +70,29 @@
       if (t.age <= TUNNEL_MAX_AGE) tunnels[kept++] = t;
     }
     tunnels.length = kept;
+
+    let kept2 = 0;
+    for (let i = 0; i < tracks.length; i++) {
+      const t = tracks[i];
+      t.age += dt;
+      if (t.age <= TRACK_AGE) tracks[kept2++] = t;
+    }
+    tracks.length = kept2;
+  }
+
+  function addTrack(x, kind) {
+    const start = Math.max(0, tracks.length - 30);
+    for (let i = tracks.length - 1; i >= start; i--) {
+      const t = tracks[i];
+      if (t.kind === kind && Math.abs(t.x - x) < 5) return;
+    }
+    tracks.push({ x: x, kind: kind, age: 0, n: tracks.length + Math.floor(x) });
+    if (tracks.length > TRACK_MAX) tracks.shift();
   }
 
   function reset() {
     tunnels.length = 0;
+    tracks.length = 0;
   }
 
   function surfacePoints(cam, bump) {
@@ -272,6 +294,29 @@
     ctx.stroke();
     ctx.globalAlpha = 1;
 
+    ctx.save();
+    ctx.fillStyle = SW.mix(light.sandDark, '#2a170a', 0.5);
+    for (let i = 0; i < tracks.length; i++) {
+      const t = tracks[i];
+      if (t.x < cam.x - 20 || t.x > cam.x + cam.w + 20) continue;
+      const sx = t.x - cam.x;
+      const sy = height(t.x) - cam.y;
+      ctx.globalAlpha = 0.45 * (1 - t.age / TRACK_AGE);
+      if (t.kind === 'foot') {
+        ctx.beginPath();
+        ctx.ellipse(sx, sy + (t.n % 2 ? 2 : 4), 2.2, 1, 0, 0, TWO_PI);
+        ctx.fill();
+      } else if (t.kind === 'wheel') {
+        ctx.fillRect(sx - 4, sy + 1.5, 8, 1.6);
+        ctx.fillRect(sx - 4, sy + 4.5, 8, 1.2);
+      } else {
+        ctx.fillRect(sx - 5, sy + 1, 10, 4);
+        ctx.globalAlpha *= 0.6;
+        ctx.fillRect(sx - 5, sy + 6, 10, 1.5);
+      }
+    }
+    ctx.restore();
+
     // Bedrock
     if (W.BEDROCK - cam.y < cam.h + 20) {
       traceBedrockTop(ctx, cam);
@@ -296,5 +341,5 @@
 
   seed(1);
 
-  SW.terrain = { seed, height, slope, draw, addTunnel, updateTunnels, reset };
+  SW.terrain = { seed, height, slope, draw, addTunnel, addTrack, updateTunnels, reset };
 })();

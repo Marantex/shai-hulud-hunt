@@ -6,7 +6,7 @@
   const wind = { src: null, filter: null, gain: null };
   const rumble = { filter: null, gain: null, osc: null, oscGain: null };
   let muted = false;
-  try { muted = localStorage.getItem('sw-muted') === '1'; } catch (e) { /* storage unavailable */ }
+  try { muted = localStorage.getItem('sw2-muted') === '1'; } catch (e) { /* storage unavailable */ }
   let gamePaused = false;
   let thumpTimer = 0, lfo = 0;
 
@@ -226,7 +226,7 @@
 
   function toggleMute() {
     muted = !muted;
-    try { localStorage.setItem('sw-muted', muted ? '1' : '0'); } catch (e) { /* storage unavailable */ }
+    try { localStorage.setItem('sw2-muted', muted ? '1' : '0'); } catch (e) { /* storage unavailable */ }
     if (ac) master.gain.setTargetAtTime(muted ? 0 : 0.7, ac.currentTime, 0.05);
     wake();
     return muted;

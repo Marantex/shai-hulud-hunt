@@ -8,6 +8,9 @@
   const boulders = [];
   const pending = [];
   let time = 0;
+  let magnet = 0;
+
+  function setMagnet(m) { magnet = m; }
 
   function rand(a, b) {
     return a + Math.random() * (b - a);
@@ -63,6 +66,7 @@
     boulders.length = 0;
     pending.length = 0;
     time = 0;
+    magnet = 0;
     for (let i = 0; i < 70; i++) crystals.push(makeCrystal());
     for (let i = 0; i < 3; i++) deposits.push(makeDeposit());
     for (let i = 0; i < 14; i++) {
@@ -88,7 +92,7 @@
     const got = [];
     for (let i = crystals.length - 1; i >= 0; i--) {
       const c = crystals[i];
-      if (Math.hypot(worm.x - c.x, worm.y - c.y) < c.r + 34) {
+      if (Math.hypot(worm.x - c.x, worm.y - c.y) < c.r + 34 + magnet) {
         crystals.splice(i, 1);
         got.push({ x: c.x, y: c.y, boost: c.boost, points: c.points, big: c.big });
         pending.push({ t: c.big ? 30 : 8, big: c.big });
@@ -96,7 +100,7 @@
     }
     for (let i = deposits.length - 1; i >= 0; i--) {
       const c = deposits[i];
-      if (Math.hypot(worm.x - c.x, worm.y - c.y) < c.r + 34) {
+      if (Math.hypot(worm.x - c.x, worm.y - c.y) < c.r + 34 + magnet) {
         deposits.splice(i, 1);
         got.push({ x: c.x, y: c.y, boost: c.boost, points: c.points, big: c.big });
         pending.push({ t: c.big ? 30 : 8, big: c.big });
@@ -187,8 +191,8 @@
       const sx = c.x - cam.x;
       const sy = c.y - cam.y;
       const pulse = 0.75 + 0.25 * Math.sin(time * 3 + c.phase);
-      drawGlow(ctx, sx, sy, c.r * 3, 0.45 * pulse);
-      drawDiamond(ctx, sx, sy, c.r);
+      drawGlow(ctx, sx, sy, c.r * 2.6, 0.45 * pulse);
+      if (SW.spiceArt) SW.spiceArt.pocket(ctx, sx, sy, c.r, time, c.phase); else drawDiamond(ctx, sx, sy, c.r);
     }
 
     for (let i = 0; i < deposits.length; i++) {
@@ -198,11 +202,7 @@
       const sy = c.y - cam.y;
       const pulse = 0.75 + 0.25 * Math.sin(time * 3 + c.phase);
       drawGlow(ctx, sx, sy, c.r * 3.5, 0.6 * pulse);
-      drawDiamond(ctx, sx, sy, c.r * 0.8);
-      for (let k = 0; k < 4; k++) {
-        const a = k * Math.PI / 2 + 0.4;
-        drawDiamond(ctx, sx + Math.cos(a) * c.r * 0.6, sy + Math.sin(a) * c.r * 0.6, c.r * 0.5);
-      }
+      if (SW.spiceArt) SW.spiceArt.hoard(ctx, sx, sy, c.r, time, c.phase); else drawDiamond(ctx, sx, sy, c.r * 0.8);
     }
 
     ctx.restore();
@@ -212,5 +212,5 @@
     return deposits.map(d => ({ x: d.x, y: d.y, kind: 'deposit', bad: false }));
   }
 
-  SW.underground = { reset: reset, update: update, draw: draw, collect: collect, collide: collide, radar: radar };
+  SW.underground = { reset: reset, update: update, draw: draw, collect: collect, collide: collide, radar: radar, setMagnet: setMagnet };
 })();

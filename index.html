@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Shai-Hulud: Hunt</title>
 <meta name="theme-color" content="#1a120b">
 <meta name="mobile-web-app-capable" content="yes">
@@ -27,6 +28,10 @@
     <span class="hud-value" id="wave">1</span>
   </div>
   <div class="hud-item">
+    <span class="hud-label">Hunt</span>
+    <span class="hud-value" id="goal">0 / 6</span>
+  </div>
+  <div class="hud-item">
     <span class="hud-label">Best</span>
     <span class="hud-value" id="best">0</span>
   </div>
@@ -45,6 +50,11 @@
       <div id="boost" class="bar"><div id="boost-fill" class="bar-fill"></div></div>
     </div>
   </div>
+</div>
+
+<div id="boss-bar" hidden>
+  <span class="boss-name">Spice Fortress</span>
+  <div class="boss-track"><div id="boss-fill"></div></div>
 </div>
 
 <div id="banner"></div>
@@ -75,8 +85,9 @@
   <ul class="controls">
     <li>Burst from the sand to devour prey above</li>
     <li>Avoid mines and bombs · keep your hunger fed</li>
-    <li>Survive 10 waves to rule the desert</li>
+    <li>Fill each wave's hunt quota · conquer 10 waves</li>
   </ul>
+  <p class="records menu-records" hidden>Records · <span class="rec-score">0</span> pts · combo ×<span class="rec-combo">0</span> · wave <span class="rec-wave">0</span></p>
   <button id="start">Begin the hunt</button>
 </section>
 
@@ -85,7 +96,9 @@
   <div class="result"><span>Score</span><span id="final-score">0</span></div>
   <div class="result"><span>Wave</span><span id="final-wave">1</span></div>
   <div class="result"><span>Best</span><span id="final-best">0</span></div>
+  <div class="result"><span>Top combo</span><span id="final-combo">×1</span></div>
   <p id="new-best" hidden>New record!</p>
+  <p class="records">Records · combo ×<span class="rec-combo">0</span> · wave <span class="rec-wave">0</span></p>
   <button id="restart">Hunt again</button>
 </section>
 
@@ -97,6 +110,7 @@
   <div class="result"><span>Survival bonus</span><span id="win-bonus">0</span></div>
   <div class="result"><span>Best</span><span id="win-best">0</span></div>
   <p id="win-new-best" hidden>New record!</p>
+  <p class="records">Records · combo ×<span class="rec-combo">0</span> · wave <span class="rec-wave">0</span></p>
   <button id="win-restart">Hunt again</button>
 </section>
 
@@ -104,6 +118,12 @@
   <h2>Paused</h2>
   <p class="only-desktop">Press P or click to resume</p>
   <p class="only-touch">Tap to resume</p>
+</section>
+
+<section id="upgrade" class="panel" hidden>
+  <h2 id="upgrade-title">Wave 1 cleared</h2>
+  <p class="upgrade-sub">Choose an evolution</p>
+  <div id="upgrade-cards"></div>
 </section>
 
 <div id="rotate" hidden>
@@ -123,10 +143,16 @@
 <script src="js/prey-art.js"></script>
 <script src="js/prey.js"></script>
 <script src="js/hazards.js"></script>
+<script src="js/enemies-art.js"></script>
+<script src="js/enemies.js"></script>
+<script src="js/boss-art.js"></script>
+<script src="js/boss.js"></script>
+<script src="js/spice-art.js"></script>
 <script src="js/underground.js"></script>
 <script src="js/input.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/device.js"></script>
+<script src="js/fx.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

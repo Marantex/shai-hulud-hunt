@@ -42,6 +42,7 @@
       this.state = 'sand';
       this.depth = 0;
       this.boost = 50;
+      this.mods = { boostDrain: 1, hunger: 1, jump: 1, invuln: 0, food: 1 };
       this.boosting = false;
       this.hunger = 100;
       this.lives = 3;
@@ -67,7 +68,7 @@
 
       if (this.state === 'sand') {
         this.boosting = !!input.boost && this.boost > 0 && this.stun === 0;
-        if (this.boosting) this.boost -= BOOST_DRAIN * dt;
+        if (this.boosting) this.boost -= BOOST_DRAIN * this.mods.boostDrain * dt;
         else this.boost += BOOST_REGEN * dt;
         this.boost = clamp(this.boost, 0, 100);
 
@@ -105,7 +106,7 @@
           this.exitBoost = this.boosting;
           const mult = this.boosting ? EXIT_MULT : 1;
           this.vx = Math.cos(this.angle) * this.speed * mult;
-          this.vy = Math.max(-EXIT_MAX, Math.sin(this.angle) * this.speed * mult - EXIT_KICK);
+          this.vy = Math.max(-EXIT_MAX * this.mods.jump, Math.sin(this.angle) * this.speed * mult * this.mods.jump - EXIT_KICK);
           this.airTime = 0;
           this.airEaten = 0;
           this.boosting = false;
@@ -166,7 +167,7 @@
 
     vitals(dt) {
       if (this.lives <= 0) return;
-      this.hunger -= HUNGER_RATE * dt;
+      this.hunger -= HUNGER_RATE * this.mods.hunger * dt;
       if (this.hunger <= 0) {
         this.hunger = 60;
         this.events.push({ type: 'starve' });
@@ -178,7 +179,7 @@
       if (this.lives <= 0) return false;
       if (!force && this.invuln > 0) return false;
       this.lives -= 1;
-      this.invuln = INVULN;
+      this.invuln = INVULN + this.mods.invuln;
       const tail = this.segs[this.segs.length - 1];
       this.events.push({ type: 'hurt', x: tail.x, y: tail.y });
       this.segs.length = segCount(Math.max(this.lives, 0));
@@ -200,7 +201,7 @@
     }
 
     feed(amount) {
-      this.hunger = Math.min(100, this.hunger + amount);
+      this.hunger = Math.min(100, this.hunger + amount * this.mods.food);
       this.mouth = 1;
     }
 

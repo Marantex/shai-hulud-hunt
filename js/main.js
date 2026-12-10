@@ -10,9 +10,58 @@
   let mode = 'menu';
   let score = 0, best = 0, wave = 1, waveT = 0, lifeScore = 0, time = 0;
   let winT = 0;
+  let storm = 0, stormOn = false;
   const WAVES = 10;
+  const START_WAVE = 1;
+  let kills = 0;
+  function waveGoal(w) { return 4 + 2 * w; }
+  const UPGRADES = [
+    { id: 'lungs', icon: '💨', name: 'Deep Lungs', desc: 'Boost lasts 35% longer' },
+    { id: 'gut', icon: '⏳', name: 'Iron Gut', desc: 'Hunger drains 25% slower' },
+    { id: 'spring', icon: '⤴', name: 'Spring Coil', desc: 'Leap 15% higher' },
+    { id: 'sense', icon: '✦', name: 'Spice Sense', desc: 'Grab spice from farther away' },
+    { id: 'hide', icon: '🛡', name: 'Thick Hide', desc: '+1 s of safety after a hit' },
+    { id: 'glutton', icon: '🍖', name: 'Glutton', desc: 'Prey feeds you 30% more' },
+    { id: 'regrow', icon: '❤', name: 'Regrowth', desc: 'Regrow a lost segment: +1 life' }
+  ];
+  let magnet = 0;
+  let trackT = 0;
   const worm = new SW.Worm();
-  try { best = Number(localStorage.getItem('sw2-best')) || 0; } catch (e) { best = 0; }
+  const SALT = 'shai-hulud:arrakis:7';
+  function sign(str) {
+    let h = 0x811c9dc5;
+    const s = str + SALT;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return (h >>> 0).toString(36);
+  }
+  function loadRecords() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('sw2-records') || 'null');
+      if (raw && raw.d && raw.s === sign(JSON.stringify(raw.d))) {
+        return { score: Number(raw.d.score) || 0, combo: Number(raw.d.combo) || 0, wave: Number(raw.d.wave) || 0 };
+      }
+    } catch (e) { }
+    return { score: 0, combo: 0, wave: 0 };
+  }
+  function storeRecords() {
+    const d = { score: records.score, combo: records.combo, wave: records.wave };
+    try { localStorage.setItem('sw2-records', JSON.stringify({ d: d, s: sign(JSON.stringify(d)) })); } catch (e) { }
+  }
+  let records = loadRecords();
+  best = records.score;
+  try { localStorage.removeItem('sw2-best'); } catch (e) { }
+  let runCombo = 0;
+  let airVx = 0;
+  function saveRecords(reached) {
+    records.score = Math.max(records.score, best);
+    records.combo = Math.max(records.combo, runCombo);
+    records.wave = Math.max(records.wave, reached);
+    storeRecords();
+    SW.ui.showRecords(records);
+  }
 
   const STEP = 1 / 120;
   let last = performance.now(), acc = 0;
@@ -59,6 +108,8 @@
     SW.underground.reset();
     SW.prey.reset();
     SW.hazards.reset();
+    SW.enemies.reset();
+    SW.boss.reset();
     worm.reset(SW.WORLD.W / 2);
   }
 
@@ -66,40 +117,72 @@
     ensureAudio();
     SW.device.enterLandscape();
     resetWorld();
+    SW.fx.reset();
     SW.input.reset();
-    score = 0; wave = 1; waveT = 0; lifeScore = 0;
+    score = 0; wave = START_WAVE; waveT = 0; lifeScore = 0; magnet = 0; runCombo = 0;
+    kills = 0;
+    storm = 0; stormOn = false;
+    trackT = 0;
     mode = 'play';
     SW.ui.hidePanels();
-    SW.ui.banner('Wave 1');
+    if (wave === WAVES) beginBoss();
+    else SW.ui.banner('Wave ' + wave);
     snapCamera();
   }
 
   function gameOver() {
+    storm = 0; SW.prey.setStorm(0);
     mode = 'over';
+    SW.fx.kick(0.8);
     SW.particles.burst('splash', worm.x, worm.y, 1);
     const newBest = Math.floor(score) > best;
     if (newBest) {
       best = Math.floor(score);
-      try { localStorage.setItem('sw2-best', String(best)); } catch (e) { }
     }
-    SW.ui.showOver({ score: Math.floor(score), wave: wave, best: best, newBest: newBest });
+    saveRecords(wave);
+    SW.ui.showOver({ score: Math.floor(score), wave: wave, best: best, newBest: newBest, combo: runCombo });
   }
 
   function victory() {
+    storm = 0; SW.prey.setStorm(0);
     mode = 'won';
     winT = 0;
-    const bonus = 1000 * worm.lives;
+    const bonus = 1000 * worm.lives + (SW.boss.defeated() ? 3000 : 0);
     score += bonus;
     const newBest = Math.floor(score) > best;
     if (newBest) {
       best = Math.floor(score);
-      try { localStorage.setItem('sw2-best', String(best)); } catch (e) { }
     }
+    saveRecords(WAVES);
     SW.ui.showWin({ score: Math.floor(score), bonus: bonus, best: best, newBest: newBest });
     for (let k = 0; k <= 5; k++) {
       setTimeout(function () { SW.audio.chime(k); }, k * 160);
     }
     SW.ui.banner('Victory!');
+  }
+
+  function pickUpgrades() {
+    const pool = UPGRADES.slice();
+    if (worm.lives >= 3) {
+      const i = pool.findIndex(function (u) { return u.id === 'regrow'; });
+      if (i >= 0) pool.splice(i, 1);
+    }
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+    }
+    return pool.slice(0, 3);
+  }
+
+  function applyUpgrade(id) {
+    if (id === 'lungs') worm.mods.boostDrain *= 0.74;
+    else if (id === 'gut') worm.mods.hunger *= 0.75;
+    else if (id === 'spring') worm.mods.jump *= 1.15;
+    else if (id === 'sense') { magnet += 60; SW.underground.setMagnet(magnet); }
+    else if (id === 'hide') worm.mods.invuln += 1;
+    else if (id === 'glutton') worm.mods.food *= 1.3;
+    else if (id === 'regrow') worm.addLife();
+    SW.audio.chime(5);
   }
 
   function setPause(b) {
@@ -128,6 +211,12 @@
   });
   window.addEventListener('resize', resize);
 
+  function stormLevel() {
+    if (mode !== 'play' && mode !== 'pause') return 0;
+    if (wave !== 5 && wave !== 8) return 0;
+    return clamp((waveT - 8) / 3, 0, 1) * clamp((34 - waveT) / 3, 0, 1);
+  }
+
   function addScore(p) {
     score += p;
     lifeScore += p;
@@ -140,6 +229,13 @@
     }
   }
 
+  function trick(name, pts) {
+    addScore(pts);
+    SW.ui.toast(name + ' +' + pts);
+    SW.audio.chime(3);
+    SW.particles.burst('spice', worm.x, worm.y, 0.5);
+  }
+
   function hurtWorm(x, y) {
     if (worm.hurt()) {
       lifeScore = 0;
@@ -147,13 +243,38 @@
     }
   }
 
+  function beginBoss() {
+    SW.hazards.reset();
+    SW.enemies.reset();
+    SW.boss.start(worm.x > SW.WORLD.W / 2 ? 1800 : SW.WORLD.W - 1800);
+    SW.ui.banner('The Spice Fortress');
+    SW.ui.toast('Boost into its engines from below');
+  }
+
   function playStep(h) {
+    storm = stormLevel();
+    SW.prey.setStorm(storm);
+    if (storm > 0.5 && !stormOn) { stormOn = true; SW.ui.banner('Sandstorm!'); SW.ui.toast('Prey is slowed · points ×1.5'); }
+    if (storm === 0 && stormOn) { stormOn = false; SW.ui.toast('The storm has passed'); }
     const input = SW.input.getState();
     worm.update(h, input);
 
+    if (worm.state === 'air') {
+      if (airVx !== 0 && Math.sign(worm.vx) !== Math.sign(airVx) &&
+          (worm.x < SW.WORLD.WALL + 80 || worm.x > SW.WORLD.W - SW.WORLD.WALL - 80)) {
+        trick('Wall bounce', 75);
+      }
+      airVx = worm.vx;
+    } else {
+      airVx = 0;
+    }
+
+    const bossWave = wave === WAVES;
     SW.underground.update(h, worm, wave);
     SW.prey.update(h, worm, wave);
-    SW.hazards.update(h, worm, wave);
+    SW.hazards.update(h, worm, bossWave ? 0 : wave);
+    SW.enemies.update(h, worm, bossWave ? 0 : wave);
+    SW.boss.update(h, worm);
 
     for (const p of SW.underground.collide(worm)) {
       SW.particles.burst('thump', p.x, p.y, 0.6);
@@ -173,42 +294,109 @@
         SW.particles.burst('blast', e.x, e.y, 1);
         SW.particles.burst('spark', e.x, e.y, 1);
         SW.audio.boom();
+        SW.fx.kick(0.7);
         hurtWorm(e.x, e.y);
         SW.ui.toast('Rigged!');
         continue;
       }
       worm.feed(e.hunger);
+      kills += 1;
       let k = 1;
       if (worm.state === 'air') {
         worm.airEaten += 1;
         k = worm.airEaten;
+        if (k > runCombo) runCombo = k;
       }
+      if (runCombo < 1) runCombo = 1;
       const hgt = Math.max(0, -worm.depth);
       const bonus = hgt > 100 ? Math.round(hgt / 5) : 0;
-      const pts = e.points * k + bonus;
+      const pts = Math.round((e.points * k + bonus) * (storm > 0.3 ? 1.5 : 1));
       addScore(pts);
       if (e.kind === 'smuggler') SW.particles.burst('blood', e.x, e.y, 1);
       else { SW.particles.burst('blast', e.x, e.y, 1); SW.audio.boom(); }
       SW.audio.eat(e.kind);
+      SW.fx.kick(e.kind === 'harvester' || e.kind === 'transport' ? 0.45 : 0.2);
+      if (k >= 2) SW.fx.slow(0.45, 0.35);
       let text = '+' + pts;
       if (k > 1) text += '  Combo ×' + k;
       if (bonus > 0) text += '  Height +' + bonus;
+      if (storm > 0.3) text += '  Storm ×1.5';
       SW.ui.toast(text);
+      if (k === 2) trick('Double!', 50);
+      else if (k === 3) trick('Triple!', 150);
+      else if (k >= 4) trick('Feast!', 300);
+    }
+
+    for (const e of SW.enemies.tryEat(worm)) {
+      worm.feed(e.hunger);
+      kills += 1;
+      addScore(e.points);
+      if (e.kind === 'tank') {
+        SW.particles.burst('blast', e.x, e.y, 1);
+        SW.particles.burst('spark', e.x, e.y, 1);
+        SW.audio.boom();
+        SW.audio.eat('harvester');
+        SW.ui.toast('Tank crushed! +' + e.points);
+        SW.fx.kick(0.6);
+        SW.fx.slow(0.5, 0.3);
+      } else {
+        SW.particles.burst('spark', e.x, e.y, 0.7);
+        SW.audio.eat('buggy');
+        SW.ui.toast('Probe +' + e.points);
+      }
     }
 
     for (const ev of SW.hazards.check(worm)) {
       SW.particles.burst('thump', ev.x, ev.y, 1);
       SW.particles.burst('dust', ev.x, ev.y, 1);
       SW.audio.boom();
+      SW.fx.kick(ev.hit ? 0.7 : 0.35);
       if (ev.hit) hurtWorm(ev.x, ev.y);
+      else if (ev.near && worm.invuln === 0) trick('Close call', 50);
     }
+
+    for (const ev of SW.enemies.check(worm)) {
+      if (ev.kind === 'ram') {
+        SW.particles.burst('spark', ev.x, ev.y, 0.8);
+        SW.audio.boom();
+        SW.fx.kick(0.5);
+        hurtWorm(ev.x, ev.y);
+        SW.ui.toast('Armor! Boost to crush tanks');
+        continue;
+      }
+      SW.particles.burst('blast', ev.x, ev.y, ev.kind === 'strike' ? 1 : 0.6);
+      SW.particles.burst('dust', ev.x, ev.y, 1);
+      SW.audio.boom();
+      SW.fx.kick(ev.hit ? 0.7 : (ev.kind === 'strike' ? 0.45 : 0.3));
+      if (ev.hit) hurtWorm(ev.x, ev.y);
+      else if (ev.near && worm.invuln === 0) trick('Close call', 50);
+    }
+
+    for (const ev of SW.boss.check(worm)) {
+      if (ev.kind === 'drill') {
+        SW.particles.burst('blast', ev.x, ev.y, 1);
+        SW.audio.boom();
+        hurtWorm(ev.x, ev.y);
+        SW.ui.toast('Drilled!');
+      } else {
+        SW.particles.burst('spark', ev.x, ev.y, 0.5);
+      }
+    }
+    for (const r of SW.boss.tryHit(worm)) {
+      if (r.points) addScore(r.points);
+      SW.ui.toast(r.points ? r.text + ' +' + r.points : r.text);
+    }
+    if (SW.boss.defeated()) { victory(); return; }
 
     let dead = false;
     for (const ev of worm.events) {
       if (ev.type === 'exit') {
+        airVx = worm.vx;
         SW.particles.burst('splash', ev.x, ev.y, clamp(ev.power / 940, 0.3, 1));
       } else if (ev.type === 'land') {
+        if (worm.airTime >= 1.6) trick('Big air', 100);
         SW.particles.burst('splash', ev.x, ev.y, clamp(ev.power / 1200, 0.2, 0.8));
+        SW.fx.kick(Math.min(0.3, ev.power / 4000));
       } else if (ev.type === 'hurt') {
         SW.particles.burst('splash', ev.x, ev.y, 0.8);
         SW.particles.burst('spark', ev.x, ev.y, 0.6);
@@ -222,13 +410,42 @@
     worm.events.length = 0;
     if (dead) { gameOver(); return; }
 
+    trackT -= h;
+    if (trackT <= 0) {
+      trackT = 0.1;
+      const x0 = cam.x - 300, x1 = cam.x + cam.w + 300;
+      for (const o of SW.prey.radar()) {
+        if (o.x < x0 || o.x > x1) continue;
+        if (o.kind === 'smuggler') SW.terrain.addTrack(o.x, 'foot');
+        else if (o.kind === 'buggy' || o.kind === 'rigged') SW.terrain.addTrack(o.x, 'wheel');
+      }
+      for (const o of SW.enemies.radar()) {
+        if (o.kind === 'tank' && o.x >= x0 && o.x <= x1) SW.terrain.addTrack(o.x, 'tread');
+      }
+    }
+
     waveT += h;
-    if (waveT >= 45) {
+    const cleared = !bossWave && kills >= waveGoal(wave);
+    if ((!bossWave && waveT >= 45) || cleared) {
+      if (cleared) SW.ui.toast('Hunt complete!');
       if (wave >= WAVES) { victory(); return; }
-      waveT -= 45;
-      wave += 1;
-      SW.ui.banner(wave === WAVES ? 'Final wave' : 'Wave ' + wave);
+      waveT = 0;
+      kills = 0;
+      mode = 'upgrade';
       SW.audio.chime(4);
+      SW.input.reset();
+      SW.ui.showUpgrades(wave, pickUpgrades(), function (id) {
+        applyUpgrade(id);
+        wave += 1;
+        mode = 'play';
+        last = performance.now();
+        acc = 0;
+        if (wave === WAVES) beginBoss();
+        else SW.ui.banner('Wave ' + wave);
+        if (wave === 3) SW.ui.toast('Hunter tanks are coming');
+        if (wave === 4) SW.ui.toast('Seismic probes deployed');
+      });
+      return;
     }
   }
 
@@ -240,6 +457,7 @@
 
   function step(h) {
     time += h;
+    SW.sky.setClock(mode === 'menu' ? null : ((wave - 1) + waveT / 45) * 0.25);
     SW.sky.update(h);
     SW.backdrop.update(h, cam);
     if (SW.input.consume('fps')) SW.ui.toggleFps();
@@ -259,46 +477,54 @@
       }
     }
     SW.terrain.updateTunnels(h);
-    SW.particles.update(h, cam, { wind: 60, storm: 0 });
+    SW.particles.update(h, cam, { wind: 60 + 340 * storm, storm: storm });
     updateCamera(h);
     SW.audio.update({
       under: worm.state === 'sand' ? clamp(worm.depth / 120, 0, 1) : 0,
       speed: clamp(worm.speed / 1000, 0, 1),
-      storm: 0, thumper: 0, playing: mode === 'play'
+      storm: storm, thumper: 0, playing: mode === 'play'
     });
   }
 
   function render() {
     ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0);
     const L = SW.sky.light;
-    SW.sky.draw(ctx, cam, 0);
-    SW.backdrop.draw(ctx, cam, L, 0);
+    const sh = SW.fx.offset();
+    cam.x += sh.x; cam.y += sh.y;
+    SW.sky.draw(ctx, cam, storm);
+    SW.backdrop.draw(ctx, cam, L, storm);
     const bump = worm.state === 'sand' && worm.depth < 160
       ? { x: worm.x, amp: 14 * (1 - Math.max(0, worm.depth) / 160) } : null;
     SW.terrain.draw(ctx, cam, L, bump);
     SW.underground.draw(ctx, cam, L);
     SW.prey.draw(ctx, cam, L);
+    SW.boss.draw(ctx, cam, L);
     const alpha = mode === 'play' && worm.invuln > 0 && Math.sin(time * 30) > 0 ? 0.35 : 1;
     SW.drawWorm(ctx, cam, worm, L, { alpha: alpha, rider: false, time: time });
     SW.hazards.draw(ctx, cam, L);
+    SW.enemies.draw(ctx, cam, L);
     SW.particles.drawWorld(ctx, cam);
+    SW.particles.drawStorm(ctx, cam, storm);
+    cam.x -= sh.x; cam.y -= sh.y;
     if (mode !== 'menu') {
-      const items = SW.prey.radar().concat(SW.hazards.radar(), SW.underground.radar());
-      SW.ui.drawRadar(ctx, cam.w, worm, items, cam);
+      const items = SW.prey.radar().concat(SW.hazards.radar(), SW.underground.radar(), SW.enemies.radar(), SW.boss.radar());
+      SW.ui.drawRadar(ctx, cam.w, worm, items, cam, storm);
       SW.ui.drawJoystick(ctx, SW.input.joystick(), zoom);
       SW.ui.hud({
         score: score, wave: wave, hunger: worm.hunger, boost: worm.boost,
         lives: worm.lives, best: Math.max(best, Math.floor(score)),
-        waves: WAVES
+        waves: WAVES, kills: kills, goal: wave === WAVES ? 0 : waveGoal(wave)
       });
     }
+    SW.ui.bossBar(mode === 'play' || mode === 'pause' || mode === 'upgrade' ? SW.boss.health() : null);
   }
 
   function loop(now) {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
-    if (mode !== 'pause') {
-      acc += dt;
+    SW.fx.update(dt);
+    if (mode !== 'pause' && mode !== 'upgrade') {
+      acc += dt * (mode === 'play' ? SW.fx.scale() : 1);
       while (acc >= STEP) { step(STEP); acc -= STEP; }
     } else if (SW.input.consume('pause')) {
       setPause(false);
@@ -308,13 +534,25 @@
     requestAnimationFrame(loop);
   }
 
+  function lockDown() {
+    if (SW.Worm) { Object.freeze(SW.Worm.prototype); Object.freeze(SW.Worm); }
+    for (const k of Object.keys(SW)) {
+      const v = SW[k];
+      if (v && (typeof v === 'object' || typeof v === 'function')) Object.freeze(v);
+    }
+    Object.freeze(SW);
+    try { Object.defineProperty(window, 'SW', { value: SW, writable: false, configurable: false }); } catch (e) { }
+  }
+
   resize();
   SW.ui.init();
   SW.ui.setMuted(SW.audio.isMuted());
   SW.input.init(canvas);
   resetWorld();
   mode = 'menu';
+  SW.ui.showRecords(records);
   SW.ui.showMenu(best);
   snapCamera();
   requestAnimationFrame(loop);
+  lockDown();
 })();
