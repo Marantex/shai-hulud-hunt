@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shai-Hulud: Hunt</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div class="hud-item">
+    <span class="hud-label">Score</span>
+    <span class="hud-value" id="score">0</span>
+  </div>
+  <div class="hud-item">
+    <span class="hud-label">Wave</span>
+    <span class="hud-value" id="wave">1</span>
+  </div>
+  <div class="hud-item">
+    <span class="hud-label">Best</span>
+    <span class="hud-value" id="best">0</span>
+  </div>
+  <div id="lives">
+    <span class="life"></span>
+    <span class="life"></span>
+    <span class="life"></span>
+  </div>
+  <div class="bars">
+    <div class="bar-row">
+      <span class="bar-label">Hunger</span>
+      <div id="hunger" class="bar"><div id="hunger-fill" class="bar-fill"></div></div>
+    </div>
+    <div class="bar-row">
+      <span class="bar-label">Boost</span>
+      <div id="boost" class="bar"><div id="boost-fill" class="bar-fill"></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="banner"></div>
+<div id="toast"></div>
+<div id="fps" hidden></div>
+
+<button id="mute" aria-label="Toggle sound">♪</button>
+<button id="pause-btn" aria-label="Pause">❚❚</button>
+
+<section id="menu" class="panel">
+  <h1>SHAI-HULUD</h1>
+  <h2>Hunt</h2>
+  <ul class="controls">
+    <li>Arrows / WASD — steer · Space — boost</li>
+    <li>Touch: left thumb — steer · right thumb — boost</li>
+    <li>Burst from the sand to devour prey above</li>
+    <li>Avoid mines and bombs · keep your hunger fed</li>
+    <li>Survive 10 waves to rule the desert</li>
+    <li>P / Esc — pause · F — FPS · M — sound</li>
+  </ul>
+  <button id="start">Begin the hunt</button>
+</section>
+
+<section id="over" class="panel" hidden>
+  <h2>The desert has claimed its own</h2>
+  <div class="result"><span>Score</span><span id="final-score">0</span></div>
+  <div class="result"><span>Wave</span><span id="final-wave">1</span></div>
+  <div class="result"><span>Best</span><span id="final-best">0</span></div>
+  <p id="new-best" hidden>New record!</p>
+  <button id="restart">Hunt again</button>
+</section>
+
+<section id="win" class="panel" hidden>
+  <div class="win-crown">✦ ✦ ✦</div>
+  <h2>The desert bows to Shai-Hulud</h2>
+  <p class="win-text">Ten waves survived. The invaders flee, the spice is yours — you rule Arrakis.</p>
+  <div class="result"><span>Score</span><span id="win-score">0</span></div>
+  <div class="result"><span>Survival bonus</span><span id="win-bonus">0</span></div>
+  <div class="result"><span>Best</span><span id="win-best">0</span></div>
+  <p id="win-new-best" hidden>New record!</p>
+  <button id="win-restart">Hunt again</button>
+</section>
+
+<section id="pause" class="panel" hidden>
+  <h2>Paused</h2>
+  <p>Press P or tap to resume</p>
+</section>
+
+<script src="js/terrain.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/backdrop.js"></script>
+<script src="js/particles.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/worm.js"></script>
+<script src="js/worm-art.js"></script>
+<script src="js/prey-art.js"></script>
+<script src="js/prey.js"></script>
+<script src="js/hazards.js"></script>
+<script src="js/underground.js"></script>
+<script src="js/input.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
