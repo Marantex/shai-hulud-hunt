@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Shai-Hulud: Hunt</title>
+<meta name="theme-color" content="#1a120b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Shai-Hulud">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -45,18 +53,31 @@
 
 <button id="mute" aria-label="Toggle sound">♪</button>
 <button id="pause-btn" aria-label="Pause">❚❚</button>
+<button id="fs-btn" aria-label="Toggle full screen" hidden>
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path class="fs-enter" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>
+    <path class="fs-exit" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>
+  </svg>
+</button>
 
 <section id="menu" class="panel">
   <h1>SHAI-HULUD</h1>
   <h2>Hunt</h2>
-  <ul class="controls">
+  <ul class="controls only-desktop">
     <li>Arrows / WASD — steer · Space — boost</li>
-    <li>Touch: left thumb — steer · right thumb — boost</li>
+    <li>P / Esc — pause · F — FPS · M — sound</li>
+  </ul>
+  <ul class="controls only-touch">
+    <li>Left thumb — drag to steer</li>
+    <li>Right thumb — hold to boost</li>
+    <li>❚❚ button — pause</li>
+  </ul>
+  <ul class="controls">
     <li>Burst from the sand to devour prey above</li>
     <li>Avoid mines and bombs · keep your hunger fed</li>
     <li>Survive 10 waves to rule the desert</li>
-    <li>P / Esc — pause · F — FPS · M — sound</li>
   </ul>
+  <p id="ios-hint" hidden>For full screen: tap <b>Share</b> → <b>Add to Home Screen</b></p>
   <button id="start">Begin the hunt</button>
 </section>
 
@@ -82,8 +103,16 @@
 
 <section id="pause" class="panel" hidden>
   <h2>Paused</h2>
-  <p>Press P or tap to resume</p>
+  <p class="only-desktop">Press P or click to resume</p>
+  <p class="only-touch">Tap to resume</p>
 </section>
+
+<div id="rotate" hidden>
+  <div class="rotate-phone"></div>
+  <p class="rotate-title">Rotate your device</p>
+  <p class="rotate-sub">Shai-Hulud plays best in landscape</p>
+  <button id="rotate-dismiss">Play in portrait</button>
+</div>
 
 <script src="js/terrain.js"></script>
 <script src="js/sky.js"></script>
@@ -98,6 +127,7 @@
 <script src="js/underground.js"></script>
 <script src="js/input.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/device.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

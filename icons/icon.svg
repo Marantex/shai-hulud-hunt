@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a1430"/>
+      <stop offset="0.55" stop-color="#c8562a"/>
+      <stop offset="1" stop-color="#f0a050"/>
+    </linearGradient>
+    <radialGradient id="sun">
+      <stop offset="0" stop-color="#fff2c0"/>
+      <stop offset="0.6" stop-color="#ffd27a"/>
+      <stop offset="1" stop-color="#ffb347" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="dune" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e0a860"/>
+      <stop offset="1" stop-color="#8a5a2c"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5a4028"/>
+      <stop offset="0.45" stop-color="#b08a5a"/>
+      <stop offset="1" stop-color="#4a3420"/>
+    </linearGradient>
+    <radialGradient id="maw">
+      <stop offset="0" stop-color="#ff8a3a"/>
+      <stop offset="0.45" stop-color="#a0281a"/>
+      <stop offset="1" stop-color="#2a0a06"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#sky)"/>
+
+  <circle cx="370" cy="170" r="150" fill="url(#sun)"/>
+  <circle cx="370" cy="170" r="62" fill="#fff0c8" opacity="0.9"/>
+
+  <path d="M0 360 Q120 300 250 345 T512 330 L512 512 L0 512 Z" fill="#b8783c" opacity="0.85"/>
+
+  <path d="M150 512 L170 330 Q185 230 250 190 L350 230 Q300 270 290 340 L300 512 Z"
+        fill="url(#body)" stroke="#2a1a0e" stroke-width="6" stroke-linejoin="round"/>
+
+  <g fill="none" stroke="#3a2614" stroke-width="5" stroke-linecap="round">
+    <path d="M178 470 Q235 485 296 470"/>
+    <path d="M176 420 Q232 436 292 420"/>
+    <path d="M180 370 Q234 386 290 370"/>
+    <path d="M190 322 Q240 338 292 318"/>
+    <path d="M210 276 Q255 292 300 268"/>
+  </g>
+
+  <ellipse cx="300" cy="205" rx="92" ry="60" transform="rotate(-24 300 205)"
+           fill="#6a4a2c" stroke="#2a1a0e" stroke-width="6"/>
+  <ellipse cx="300" cy="205" rx="74" ry="45" transform="rotate(-24 300 205)"
+           fill="url(#maw)"/>
+
+  <g transform="rotate(-24 300 205)" fill="#f4ead2" stroke="#8a7a60" stroke-width="1.5">
+    <polygon points="370.9,217.9 370.9,192.1 344.4,205"/>
+    <polygon points="370.9,217.9 360.8,230.6 340,216.7"/>
+    <polygon points="354.6,235.4 336.5,244.1 327.7,226.1"/>
+    <polygon points="327.5,246.8 305,249.9 309.9,231.3"/>
+    <polygon points="295,249.9 272.5,246.8 290.1,231.3"/>
+    <polygon points="263.5,244.1 245.4,235.4 272.3,226.1"/>
+    <polygon points="239.2,230.6 229.1,217.9 260,216.7"/>
+    <polygon points="226.9,212 226.9,198 255.6,205"/>
+    <polygon points="229.1,192.1 239.2,179.4 260,193.3"/>
+    <polygon points="245.4,174.6 263.5,165.9 272.3,183.9"/>
+    <polygon points="272.5,163.2 295,160.1 290.1,178.7"/>
+    <polygon points="305,160.1 327.5,163.2 309.9,178.7"/>
+    <polygon points="336.5,165.9 354.6,174.6 327.7,183.9"/>
+    <polygon points="360.8,179.4 370.9,192.1 340,193.3"/>
+  </g>
+
+  <ellipse cx="300" cy="205" rx="22" ry="14" transform="rotate(-24 300 205)"
+           fill="#ffd27a" opacity="0.8"/>
+
+  <path d="M0 430 Q90 395 190 440 Q260 470 330 438 Q420 400 512 425 L512 512 L0 512 Z" fill="url(#dune)"/>
+  <path d="M0 430 Q90 395 190 440 Q260 470 330 438 Q420 400 512 425"
+        fill="none" stroke="#f6d29a" stroke-width="4" opacity="0.7"/>
+
+  <g fill="#e8c088">
+    <circle cx="150" cy="410" r="6"/>
+    <circle cx="132" cy="388" r="4"/>
+    <circle cx="318" cy="404" r="7"/>
+    <circle cx="342" cy="380" r="4"/>
+    <circle cx="170" cy="372" r="3"/>
+    <circle cx="300" cy="372" r="3"/>
+    <circle cx="360" cy="412" r="5"/>
+  </g>
+</svg>

@@ -64,6 +64,7 @@
 
   function startRun() {
     ensureAudio();
+    SW.device.enterLandscape();
     resetWorld();
     SW.input.reset();
     score = 0; wave = 1; waveT = 0; lifeScore = 0;
@@ -105,6 +106,7 @@
     if (mode !== 'play' && mode !== 'pause') return;
     mode = b ? 'pause' : 'play';
     SW.ui.setPaused(b);
+    SW.audio.setPaused(b);
     if (!b) { last = performance.now(); acc = 0; }
   }
 
@@ -245,6 +247,7 @@
     if (SW.input.consume('fps')) SW.ui.toggleFps();
     if (SW.input.consume('mute')) toggleMute();
     if (SW.input.consume('pause')) setPause(mode === 'play');
+    if (mode === 'play' && SW.device.blocking()) setPause(true);
     if (mode === 'pause') return;
     if (mode === 'play') playStep(h);
     else if (mode === 'menu') menuStep(h);

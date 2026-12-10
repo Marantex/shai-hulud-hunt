@@ -1,3 +1,10 @@
+* {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
 html, body {
   margin: 0;
   height: 100%;
@@ -5,11 +12,15 @@ html, body {
   background: #1a120b;
   touch-action: none;
   user-select: none;
+  overscroll-behavior: none;
   font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   color: #f3dfb3;
 }
 
 [hidden] { display: none !important; }
+
+html.touch .only-desktop,
+html:not(.touch) .only-touch { display: none !important; }
 
 #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 
@@ -17,6 +28,8 @@ html, body {
   position: fixed;
   top: 48px; left: 0; right: 0;
   padding: 16px 20px;
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
   display: flex;
   align-items: center;
   gap: 26px;
@@ -120,7 +133,7 @@ html, body {
 #mute {
   position: fixed;
   top: 52px;
-  right: 16px;
+  right: calc(16px + env(safe-area-inset-right));
   width: 40px;
   height: 40px;
   border-radius: 50%;
@@ -137,7 +150,7 @@ html, body {
 #pause-btn {
   position: fixed;
   top: 52px;
-  right: 68px;
+  right: calc(68px + env(safe-area-inset-right));
   width: 40px;
   height: 40px;
   border-radius: 50%;
@@ -148,6 +161,38 @@ html, body {
   font-size: 18px;
   cursor: pointer;
 }
+
+#fs-btn {
+  position: fixed;
+  top: 52px;
+  right: calc(120px + env(safe-area-inset-right));
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid rgba(243, 223, 179, .4);
+  color: #f3dfb3;
+  font-family: inherit;
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+#fs-btn .fs-exit { display: none; }
+#fs-btn.on .fs-enter { display: none; }
+#fs-btn.on .fs-exit { display: inline; }
+
+#ios-hint {
+  margin: 4px 0 12px;
+  font-size: 13px;
+  color: #ffd27a;
+  font-style: italic;
+}
+
+#ios-hint b { font-style: normal; letter-spacing: .04em; }
 
 #toast {
   position: fixed;
@@ -227,7 +272,9 @@ html, body {
   margin-bottom: 6px;
 }
 
-#start, #restart, #win-restart {
+.controls + .controls { margin-top: -4px; }
+
+#start, #restart, #win-restart, #rotate-dismiss {
   font: inherit;
   font-size: 18px;
   font-weight: bold;
@@ -241,9 +288,9 @@ html, body {
   cursor: pointer;
 }
 
-#start:hover, #restart:hover, #win-restart:hover { filter: brightness(1.12); }
-#start:active, #restart:active, #win-restart:active { transform: scale(.97); }
-#start:focus-visible, #restart:focus-visible, #win-restart:focus-visible { outline: 2px solid #ffe2a8; outline-offset: 3px; }
+#start:hover, #restart:hover, #win-restart:hover, #rotate-dismiss:hover { filter: brightness(1.12); }
+#start:active, #restart:active, #win-restart:active, #rotate-dismiss:active { transform: scale(.97); }
+#start:focus-visible, #restart:focus-visible, #win-restart:focus-visible, #rotate-dismiss:focus-visible { outline: 2px solid #ffe2a8; outline-offset: 3px; }
 
 #over .result, #win .result {
   display: flex;
@@ -299,7 +346,7 @@ html, body {
 }
 
 @media (max-width: 700px) {
-  #hud { gap: 8px 12px; padding: 10px 110px 10px 10px; flex-wrap: wrap; }
+  #hud { gap: 8px 12px; padding: 10px 164px 10px 10px; flex-wrap: wrap; }
   .hud-value { font-size: 18px; }
   .bar { width: 100px; }
 }
@@ -310,4 +357,68 @@ html, body {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+#rotate {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  background: rgba(20, 12, 6, .985);
+}
+
+#rotate[hidden] { display: none; }
+
+.rotate-phone {
+  width: 54px;
+  height: 92px;
+  border: 3px solid #ffd27a;
+  border-radius: 10px;
+  margin-bottom: 18px;
+  position: relative;
+  animation: rotate-hint 2.4s ease-in-out infinite;
+}
+
+.rotate-phone::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: #ffd27a;
+}
+
+@keyframes rotate-hint {
+  0%, 20% { transform: rotate(0deg); }
+  45%, 75% { transform: rotate(-90deg); }
+  100% { transform: rotate(0deg); }
+}
+
+.rotate-title {
+  font-size: 26px;
+  color: #ffd27a;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.rotate-sub {
+  font-size: 15px;
+  font-style: italic;
+  color: #e8cfa0;
+  margin: 0 0 14px;
+}
+@media (max-height: 450px) {
+  .panel { padding-top: 14px; padding-bottom: 14px; }
+  .panel h1 { font-size: 30px; margin-bottom: 0; }
+  .controls li { font-size: 12px; line-height: 1.45; }
 }

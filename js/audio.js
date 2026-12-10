@@ -7,10 +7,11 @@
   const rumble = { filter: null, gain: null, osc: null, oscGain: null };
   let muted = false;
   try { muted = localStorage.getItem('sw-muted') === '1'; } catch (e) { /* storage unavailable */ }
+  let gamePaused = false;
   let thumpTimer = 0, lfo = 0;
 
   function init() {
-    if (ac) { ac.resume(); return; }
+    if (ac) { wake(); return; }
     try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
 
     master = ac.createGain();
@@ -80,7 +81,7 @@
     if (!ac) return;
     lfo += 1 / 120;
     const t = ac.currentTime;
-    wind.gain.gain.setTargetAtTime(0.05 + 0.22 * s.storm, t, 0.15);
+    wind.gain.gain.setTargetAtTime(0.02 + 0.22 * s.storm, t, 0.15);
     wind.filter.frequency.setTargetAtTime(420 + 900 * s.storm + 160 * Math.sin(lfo * 0.35), t, 0.15);
     const k = s.playing ? s.under * (0.25 + 0.75 * s.speed) : 0;
     rumble.gain.gain.setTargetAtTime(0.35 * k, t, 0.15);
@@ -227,10 +228,46 @@
     muted = !muted;
     try { localStorage.setItem('sw-muted', muted ? '1' : '0'); } catch (e) { /* storage unavailable */ }
     if (ac) master.gain.setTargetAtTime(muted ? 0 : 0.7, ac.currentTime, 0.05);
+    wake();
     return muted;
   }
 
   function isMuted() { return muted; }
 
-  SW.audio = { init: init, update: update, splash: splash, chime: chime, boom: boom, hurt: hurt, eat: eat, toggleMute: toggleMute, isMuted: isMuted };
+  function setPaused(b) {
+    gamePaused = b;
+    if (!ac) return;
+    if (b) ac.suspend(); else wake();
+  }
+
+  function rebuild() {
+    const old = ac;
+    ac = null;
+    if (old && old.state !== 'closed') old.close().catch(function () {});
+    init();
+  }
+
+  function wake() {
+    if (!ac || gamePaused || document.hidden) return;
+    if (ac.state === 'closed') { rebuild(); return; }
+    if (ac.state === 'running') return;
+    const p = ac.resume();
+    if (p && p.then) {
+      p.then(function () {
+        if (ac && ac.state !== 'running' && !gamePaused && !document.hidden) rebuild();
+      }).catch(function () {
+        if (!gamePaused && !document.hidden) rebuild();
+      });
+    }
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (!ac) return;
+    if (document.hidden) ac.suspend(); else wake();
+  });
+  ['pointerdown', 'touchend', 'keydown'].forEach(function (name) {
+    window.addEventListener(name, wake, true);
+  });
+
+  SW.audio = { init: init, update: update, splash: splash, chime: chime, boom: boom, hurt: hurt, eat: eat, toggleMute: toggleMute, isMuted: isMuted, setPaused: setPaused, wake: wake };
 })();
