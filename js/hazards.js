@@ -4,6 +4,7 @@
   const TWO_PI = Math.PI * 2;
 
   const MINE_R = 14;
+  const MINE_WARN = 4;
   const BLAST_R = 150;
   const BLAST_DEPTH = 60;
   const FUSE = 2;
@@ -18,7 +19,7 @@
   let time = 0;
 
   function mineWant(w) {
-    return Math.min(18, 3 + 2 * (w - 1));
+    return Math.min(10, 2 + w);
   }
 
   function bomberWant(w) {
@@ -54,7 +55,7 @@
     if (spawnT <= 0) {
       spawnT = 1;
       if (mines.length < mineWant(wave)) {
-        mines.push({ x: farX(worm, 600), phase: Math.random() * 6.28 });
+        mines.push({ x: farX(worm, 600), phase: Math.random() * 6.28, age: 0, life: 30 + Math.random() * 10 });
       }
       if (bombers.length < bomberWant(wave)) {
         const left = Math.random() < 0.5;
@@ -63,8 +64,14 @@
       }
     }
 
-    for (let i = 0; i < mines.length; i++) {
-      mines[i].y = T.height(mines[i].x) - 6;
+    for (let i = mines.length - 1; i >= 0; i--) {
+      const m = mines[i];
+      m.y = T.height(m.x) - 6;
+      m.age += dt;
+      if (m.age >= m.life) {
+        SW.particles.burst('dust', m.x, m.y, 0.5);
+        mines.splice(i, 1);
+      }
     }
 
     for (let i = 0; i < bombers.length; i++) {
@@ -165,7 +172,10 @@
       if (m.x < cam.x - 200 || m.x > cam.x + cam.w + 200) continue;
       const sx = m.x - cam.x;
       const sy = m.y - cam.y;
-      const lit = Math.sin(time * 6 + m.phase) > 0;
+      const rem = m.life - m.age;
+      const rate = rem < MINE_WARN ? 6 + (MINE_WARN - rem) * 8 : 6;
+      const lit = Math.sin(time * rate + m.phase) > 0;
+      ctx.globalAlpha = rem < 1 ? Math.max(0, rem) : 1;
       ctx.fillStyle = '#3a3430';
       ctx.strokeStyle = '#1e1a18';
       ctx.lineWidth = 2;
@@ -183,6 +193,7 @@
       ctx.beginPath();
       ctx.arc(sx, sy - 5, 3.5, 0, TWO_PI);
       ctx.fill();
+      ctx.globalAlpha = 1;
     }
 
     for (let i = 0; i < bombers.length; i++) {
