@@ -27,28 +27,18 @@
   let magnet = 0;
   let trackT = 0;
   const worm = new SW.Worm();
-  const SALT = 'shai-hulud:arrakis:7';
-  function sign(str) {
-    let h = 0x811c9dc5;
-    const s = str + SALT;
-    for (let i = 0; i < s.length; i++) {
-      h ^= s.charCodeAt(i);
-      h = Math.imul(h, 0x01000193);
-    }
-    return (h >>> 0).toString(36);
-  }
   function loadRecords() {
     try {
       const raw = JSON.parse(localStorage.getItem('sw2-records') || 'null');
-      if (raw && raw.d && raw.s === sign(JSON.stringify(raw.d))) {
-        return { score: Number(raw.d.score) || 0, combo: Number(raw.d.combo) || 0, wave: Number(raw.d.wave) || 0 };
-      }
+      // Accept the older signed format {d, s} so existing records are kept
+      const d = raw && (raw.d || raw);
+      if (d) return { score: Number(d.score) || 0, combo: Number(d.combo) || 0, wave: Number(d.wave) || 0 };
     } catch (e) { }
     return { score: 0, combo: 0, wave: 0 };
   }
   function storeRecords() {
     const d = { score: records.score, combo: records.combo, wave: records.wave };
-    try { localStorage.setItem('sw2-records', JSON.stringify({ d: d, s: sign(JSON.stringify(d)) })); } catch (e) { }
+    try { localStorage.setItem('sw2-records', JSON.stringify(d)); } catch (e) { }
   }
   let records = loadRecords();
   best = records.score;

@@ -500,3 +500,18 @@ html:not(.touch) .only-touch { display: none !important; }
 #boss-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #c0301a, #ff8a2a); transition: width .3s; }
 #boss-bar.phase2 #boss-fill { background: linear-gradient(90deg, #ff3a1a, #ffd27a); }
 @media (max-height: 450px) { #boss-bar { bottom: 10px; } }
+
+/* Compact HUD for landscape phones */
+@media (max-height: 500px) {
+  #hud { top: 22px; padding-top: 4px; padding-bottom: 4px; gap: 14px; }
+  .hud-label { font-size: 8px; letter-spacing: .16em; }
+  .hud-value { font-size: 15px; }
+  #lives { gap: 4px; }
+  .life { width: 9px; height: 9px; border-width: 1.5px; }
+  .bar-label { width: 44px; font-size: 8px; }
+  .bar { width: 90px; height: 6px; }
+  #mute, #pause-btn, #fs-btn { top: 26px; width: 30px; height: 30px; font-size: 13px; }
+  #pause-btn { right: calc(54px + env(safe-area-inset-right)); }
+  #fs-btn { right: calc(92px + env(safe-area-inset-right)); }
+  #fs-btn svg { width: 14px; height: 14px; }
+}
