@@ -14,7 +14,7 @@
   const SPACING = 20;
   const AIR_STEER = 140;
   const MARGIN = 30;
-  const HUNGER_RATE = 100 / 53;
+  const HUNGER_RATE = 100 / 50;
   const INVULN = 2.5;
   const STUN = 0.8;
   const MAX_LIVES = 3;

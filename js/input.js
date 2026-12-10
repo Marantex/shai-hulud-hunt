@@ -3,7 +3,7 @@
   const SW = window.SW = window.SW || {};
 
   const keys = {};
-  const pressed = { pause: false, fps: false, mute: false };
+  const pressed = { pause: false, mute: false };
   const joy = { active: false, id: null, ox: 0, oy: 0, x: 0, y: 0 };
   let boostId = null;
   let touchMode = false;
@@ -24,7 +24,6 @@
     if (e.code === 'Space' || e.code.indexOf('Arrow') === 0) e.preventDefault();
     if (e.repeat) return;
     if (e.code === 'KeyP' || e.code === 'Escape') pressed.pause = true;
-    else if (e.code === 'KeyF') pressed.fps = true;
     else if (e.code === 'KeyM') pressed.mute = true;
   });
 
@@ -124,7 +123,6 @@
   function reset() {
     clearKeys();
     pressed.pause = false;
-    pressed.fps = false;
     pressed.mute = false;
     clearJoy();
     boostId = null;

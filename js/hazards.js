@@ -19,7 +19,7 @@
   let time = 0;
 
   function mineWant(w) {
-    return [2, 3, 4, 3, 3, 2, 2, 2, 2, 2][Math.min(w, 9)];
+    return [2, 3, 4, 3, 3, 3, 3, 3, 3, 3][Math.min(w, 9)];
   }
 
   function bomberWant(w) {

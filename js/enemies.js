@@ -25,7 +25,7 @@
   }
 
   function tankWant(w) {
-    return [0, 0, 0, 1, 1, 2, 1, 2, 2, 2][Math.min(w, 9)];
+    return [1, 0, 0, 1, 1, 2, 1, 2, 2, 2][Math.min(w, 9)];
   }
 
   function probeWant(w) {
@@ -105,7 +105,7 @@
           ty: worm.y,
           ang: Math.atan2(worm.y - sy, worm.x - (mx + Math.cos(t.aim) * 38 * t.dir))
         });
-        t.cool = Math.max(2.4, 5.1 - 0.22 * wave);
+        t.cool = Math.max(2.2, 4.6 - 0.2 * wave);
         t.flash = 1;
       }
     }

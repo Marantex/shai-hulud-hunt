@@ -20,7 +20,7 @@
     'Pause': 'Пауза',
     'Toggle full screen': 'Во весь экран',
     'Arrows / WASD — steer · Space — boost': 'Стрелки / WASD — движение · Пробел — разгон',
-    'P / Esc — pause · F — FPS · M — sound': 'P / Esc — пауза · F — FPS · M — звук',
+    'P / Esc — pause · M — sound': 'P / Esc — пауза · M — звук', 'Language': 'Язык',
     'Left thumb — drag to steer': 'Левый палец — ведите, чтобы рулить',
     'Right thumb — hold to boost': 'Правый палец — держите для разгона',
     '❚❚ button — pause': 'Кнопка ❚❚ — пауза',
@@ -157,7 +157,7 @@
     
     const btn = document.getElementById('lang-btn');
     if (btn) {
-      btn.textContent = lang === 'en' ? 'Русский' : 'English';
+      btn.textContent = lang.toUpperCase();
     }
   }
 

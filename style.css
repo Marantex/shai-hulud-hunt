@@ -206,17 +206,6 @@ html:not(.touch) .only-touch { display: none !important; }
 
 #toast.show { opacity: 1; transform: translate(-50%, -6px); }
 
-#fps {
-  position: fixed;
-  left: 10px;
-  bottom: 10px;
-  font-family: monospace;
-  font-size: 12px;
-  background: rgba(0, 0, 0, .45);
-  padding: 4px 8px;
-  border-radius: 6px;
-}
-
 .panel {
   position: fixed;
   top: 50%;
@@ -522,7 +511,16 @@ html:not(.touch) .only-touch { display: none !important; }
   #fs-btn svg { width: 14px; height: 14px; }
 }
 
-#lang-btn { display: block; margin: 12px auto 0; padding: 5px 16px; background: transparent; border: 1px solid rgba(243, 223, 179, .45); border-radius: 16px; color: #f3dfb3; font: inherit; font-size: 13px; letter-spacing: .12em; cursor: pointer; }
-#lang-btn:hover { background: rgba(243, 223, 179, .1); }
-@media (max-height: 450px) { #lang-btn { margin-top: 6px; padding: 3px 12px; font-size: 12px; } }
+#lang-btn { position: fixed; top: 52px; right: calc(172px + env(safe-area-inset-right)); width: 40px; height: 40px; border-radius: 50%; background: transparent; border: 1px solid rgba(243, 223, 179, .4); color: #f3dfb3; font-family: inherit; font-size: 13px; font-weight: bold; letter-spacing: .05em; padding: 0; cursor: pointer; }
+@media (max-height: 500px) { #lang-btn { top: 26px; width: 30px; height: 30px; font-size: 10px; right: calc(130px + env(safe-area-inset-right)); } }
 @media (max-height: 500px) { #banner { top: 24%; } #toast { top: 38%; } }
+
+#mods { display: flex; gap: 10px; }
+.mod { position: relative; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(243, 223, 179, .45); background: rgba(30, 18, 8, .35); font-size: 16px; }
+.mod[hidden] { display: none; }
+.mod b { position: absolute; right: -5px; bottom: -4px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; background: #e0a050; color: #1a120b; font-size: 10px; line-height: 15px; text-align: center; }
+@media (max-height: 500px) {
+  #mods { gap: 7px; }
+  .mod { width: 24px; height: 24px; font-size: 12px; }
+  .mod b { min-width: 12px; height: 12px; font-size: 8px; line-height: 12px; right: -4px; bottom: -3px; }
+}

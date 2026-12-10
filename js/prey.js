@@ -21,6 +21,7 @@
   };
 
   function want(kind, w) {
+    if (w >= 10) return { smuggler: 13, buggy: 3, harvester: 1, thopter: 2 }[kind] || 0;
     switch (kind) {
       case 'smuggler': return 6 + w;
       case 'buggy': return 2 + Math.floor(w / 2);
@@ -83,8 +84,8 @@
         let n = 0;
         for (let i = 0; i < list.length; i++) if (list[i].kind === kind) n++;
         if (n < want(kind, wave)) spawn(kind, worm);
-        else if (kind === 'rigged' && n > want(kind, wave)) {
-          const i = list.findIndex(p => p.kind === 'rigged' && Math.abs(p.x - worm.x) > 1200);
+        else if (n > want(kind, wave)) {
+          const i = list.findIndex(p => p.kind === kind && Math.abs(p.x - worm.x) > 1200);
           if (i >= 0) list.splice(i, 1);
         }
       }

@@ -13,14 +13,13 @@
   };
   let toastTimer = 0;
   let bannerTimer = 0;
-  let fpsFrames = 0;
-  let fpsTime = 0;
 
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
 
   function init() {
     const ids = ['hud', 'score', 'wave', 'best', 'goal', 'lives', 'hunger', 'hunger-fill',
-      'boost', 'boost-fill', 'banner', 'toast', 'fps', 'mute',
+      'boost', 'boost-fill', 'banner', 'toast', 'mute',
+      'mod-lungs', 'mod-gut', 'mod-spring', 'mod-glutton',
       'menu', 'over', 'pause', 'final-score', 'final-wave', 'final-best',
       'new-best', 'restart', 'win', 'win-score', 'win-bonus', 'win-best',
       'win-new-best', 'win-restart', 'upgrade', 'upgrade-title', 'upgrade-cards',
@@ -67,6 +66,19 @@
       prev.lives = s.lives;
       for (let i = 0; i < el.lifeIcons.length; i++) {
         el.lifeIcons[i].classList.toggle('lost', i >= s.lives);
+      }
+    }
+
+    if (s.ups) {
+      for (const k of ['lungs', 'gut', 'spring', 'glutton']) {
+        const n = s.ups[k] || 0;
+        const key = 'mod_' + k;
+        if (n !== prev[key]) {
+          prev[key] = n;
+          const box = el['mod-' + k];
+          box.hidden = n === 0;
+          box.querySelector('b').textContent = n;
+        }
       }
     }
   }
@@ -217,20 +229,6 @@
     }, 2000);
   }
 
-  function frame(dt) {
-    fpsFrames++;
-    fpsTime += dt;
-    if (fpsTime >= 0.5) {
-      if (!el.fps.hidden) el.fps.textContent = Math.round(fpsFrames / fpsTime) + ' FPS';
-      fpsFrames = 0;
-      fpsTime = 0;
-    }
-  }
-
-  function toggleFps() {
-    el.fps.hidden = !el.fps.hidden;
-  }
-
   function setMuted(b) {
     el.mute.classList.toggle('muted', b);
   }
@@ -343,7 +341,7 @@
     setPaused: setPaused, showOver: showOver, showWin: showWin,
     showUpgrades: showUpgrades, showRecords: showRecords,
     banner: banner, toast: toast, bossBar: bossBar,
-    frame: frame, toggleFps: toggleFps, setMuted: setMuted,
+    setMuted: setMuted,
     drawRadar: drawRadar, drawJoystick: drawJoystick
   };
 })();

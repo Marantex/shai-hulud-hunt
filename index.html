@@ -50,6 +50,7 @@
       <div id="boost" class="bar"><div id="boost-fill" class="bar-fill"></div></div>
     </div>
   </div>
+  <div id="mods"><span class="mod" id="mod-lungs" hidden>💨<b>0</b></span><span class="mod" id="mod-gut" hidden>⏳<b>0</b></span><span class="mod" id="mod-spring" hidden>⤴<b>0</b></span><span class="mod" id="mod-glutton" hidden>🍖<b>0</b></span></div>
 </div>
 
 <div id="boss-bar" hidden>
@@ -59,10 +60,10 @@
 
 <div id="banner"></div>
 <div id="toast"></div>
-<div id="fps" hidden></div>
 
 <button id="mute" aria-label="Toggle sound">♪</button>
 <button id="pause-btn" aria-label="Pause">❚❚</button>
+<button id="lang-btn" type="button" aria-label="Language">RU</button>
 <button id="fs-btn" aria-label="Toggle full screen" hidden>
   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
     <path class="fs-enter" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>
@@ -75,7 +76,7 @@
   <h2>Hunt</h2>
   <ul class="controls only-desktop">
     <li>Arrows / WASD — steer · Space — boost</li>
-    <li>P / Esc — pause · F — FPS · M — sound</li>
+    <li>P / Esc — pause · M — sound</li>
   </ul>
   <ul class="controls only-touch">
     <li>Left thumb — drag to steer</li>
@@ -89,7 +90,6 @@
   </ul>
   <p class="records menu-records" hidden>Records · <span class="rec-score">0</span> pts · combo ×<span class="rec-combo">0</span> · wave <span class="rec-wave">0</span></p>
   <button id="start">Begin the hunt</button>
-  <button id="lang-btn" type="button">Русский</button>
 </section>
 
 <section id="over" class="panel" hidden>

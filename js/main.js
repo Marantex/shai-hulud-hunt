@@ -12,6 +12,8 @@
   let winT = 0;
   let storm = 0, stormOn = false;
   const WAVES = 10;
+  const WORLD_W = 7200;
+  const BOSS_W = 3600;
   const START_WAVE = 1;
   let kills = 0;
   function waveGoal(w) { return 3 + 2 * w; }
@@ -23,6 +25,7 @@
     { id: 'regrow', icon: '❤', name: 'Regrowth', desc: 'Regrow a lost segment: +1 life' }
   ];
   let magnet = 0;
+  const ups = { lungs: 0, gut: 0, spring: 0, glutton: 0 };
   let trackT = 0;
   let frenzyT = 0, tremorT = 0, shield = false, shock = false;
   const worm = new SW.Worm();
@@ -91,6 +94,7 @@
   }
 
   function resetWorld() {
+    SW.WORLD.W = WORLD_W;
     SW.terrain.seed(Math.floor(Math.random() * 1000));
     SW.terrain.reset();
     SW.particles.reset();
@@ -110,6 +114,7 @@
     SW.fx.reset();
     SW.input.reset();
     score = 0; wave = START_WAVE; waveT = 0; lifeScore = 0; magnet = 0; runCombo = 0;
+    ups.lungs = 0; ups.gut = 0; ups.spring = 0; ups.glutton = 0;
     kills = 0;
     storm = 0; stormOn = false;
     trackT = 0;
@@ -168,6 +173,7 @@
   }
 
   function applyUpgrade(id) {
+    if (ups[id] !== undefined) ups[id] += 1;
     if (id === 'lungs') worm.mods.boostDrain *= 0.74;
     else if (id === 'gut') worm.mods.hunger *= 0.75;
     else if (id === 'spring') worm.mods.jump *= 1.15;
@@ -204,7 +210,7 @@
 
   function stormLevel() {
     if (mode !== 'play' && mode !== 'pause') return 0;
-    if (wave !== 5 && wave !== 8) return 0;
+    if (wave !== 5 && wave !== 8 && wave !== 9) return 0;
     return clamp((waveT - 8) / 3, 0, 1) * clamp((34 - waveT) / 3, 0, 1);
   }
 
@@ -244,9 +250,17 @@
   }
 
   function beginBoss() {
+    SW.WORLD.W = BOSS_W;
+    const dx = BOSS_W * 0.72 - worm.x;
+    worm.x += dx;
+    for (const s of worm.segs) s.x += dx;
     SW.hazards.reset();
     SW.enemies.reset();
-    SW.boss.start(worm.x > SW.WORLD.W / 2 ? 1800 : SW.WORLD.W - 1800);
+    SW.prey.reset();
+    SW.underground.reset();
+    SW.pickups.reset();
+    SW.boss.start(BOSS_W * 0.28);
+    snapCamera();
     SW.ui.banner('The Spice Fortress');
     SW.ui.toast('Boost into its engines from below');
   }
@@ -513,7 +527,6 @@
     SW.sky.setClock(mode === 'menu' ? null : ((wave - 1) + waveT / 45) * 0.25);
     SW.sky.update(h);
     SW.backdrop.update(h, cam);
-    if (SW.input.consume('fps')) SW.ui.toggleFps();
     if (SW.input.consume('mute')) toggleMute();
     if (SW.input.consume('pause')) setPause(mode === 'play');
     if (mode === 'play' && SW.device.blocking()) setPause(true);
@@ -590,7 +603,8 @@
       SW.ui.hud({
         score: score, wave: wave, hunger: worm.hunger, boost: worm.boost,
         lives: worm.lives, best: Math.max(best, Math.floor(score)),
-        waves: WAVES, kills: kills, goal: wave === WAVES ? 0 : waveGoal(wave)
+        waves: WAVES, kills: kills, goal: wave === WAVES ? 0 : waveGoal(wave),
+        ups: ups
       });
     }
     SW.ui.bossBar(mode === 'play' || mode === 'pause' || mode === 'upgrade' ? SW.boss.health() : null);
@@ -607,13 +621,13 @@
       setPause(false);
     }
     render();
-    SW.ui.frame(dt);
     requestAnimationFrame(loop);
   }
 
   function lockDown() {
     if (SW.Worm) { Object.freeze(SW.Worm.prototype); Object.freeze(SW.Worm); }
     for (const k of Object.keys(SW)) {
+      if (k === 'WORLD') continue;
       const v = SW[k];
       if (v && (typeof v === 'object' || typeof v === 'function')) Object.freeze(v);
     }
