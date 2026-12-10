@@ -14,18 +14,17 @@
   const WAVES = 10;
   const START_WAVE = 1;
   let kills = 0;
-  function waveGoal(w) { return 4 + 2 * w; }
+  function waveGoal(w) { return 3 + 2 * w; }
   const UPGRADES = [
     { id: 'lungs', icon: '💨', name: 'Deep Lungs', desc: 'Boost lasts 35% longer' },
     { id: 'gut', icon: '⏳', name: 'Iron Gut', desc: 'Hunger drains 25% slower' },
     { id: 'spring', icon: '⤴', name: 'Spring Coil', desc: 'Leap 15% higher' },
-    { id: 'sense', icon: '✦', name: 'Spice Sense', desc: 'Grab spice from farther away' },
-    { id: 'hide', icon: '🛡', name: 'Thick Hide', desc: '+1 s of safety after a hit' },
     { id: 'glutton', icon: '🍖', name: 'Glutton', desc: 'Prey feeds you 30% more' },
     { id: 'regrow', icon: '❤', name: 'Regrowth', desc: 'Regrow a lost segment: +1 life' }
   ];
   let magnet = 0;
   let trackT = 0;
+  let frenzyT = 0, tremorT = 0, shield = false, shock = false;
   const worm = new SW.Worm();
   function loadRecords() {
     try {
@@ -100,6 +99,7 @@
     SW.hazards.reset();
     SW.enemies.reset();
     SW.boss.reset();
+    SW.pickups.reset();
     worm.reset(SW.WORLD.W / 2);
   }
 
@@ -113,6 +113,7 @@
     kills = 0;
     storm = 0; stormOn = false;
     trackT = 0;
+    frenzyT = 0; tremorT = 0; shield = false; shock = false;
     mode = 'play';
     SW.ui.hidePanels();
     if (wave === WAVES) beginBoss();
@@ -121,6 +122,7 @@
   }
 
   function gameOver() {
+    SW.prey.setTremor(0);
     storm = 0; SW.prey.setStorm(0);
     mode = 'over';
     SW.fx.kick(0.8);
@@ -134,6 +136,7 @@
   }
 
   function victory() {
+    SW.prey.setTremor(0);
     storm = 0; SW.prey.setStorm(0);
     mode = 'won';
     winT = 0;
@@ -168,8 +171,6 @@
     if (id === 'lungs') worm.mods.boostDrain *= 0.74;
     else if (id === 'gut') worm.mods.hunger *= 0.75;
     else if (id === 'spring') worm.mods.jump *= 1.15;
-    else if (id === 'sense') { magnet += 60; SW.underground.setMagnet(magnet); }
-    else if (id === 'hide') worm.mods.invuln += 1;
     else if (id === 'glutton') worm.mods.food *= 1.3;
     else if (id === 'regrow') worm.addLife();
     SW.audio.chime(5);
@@ -208,6 +209,7 @@
   }
 
   function addScore(p) {
+    if (frenzyT > 0) p *= 2;
     score += p;
     lifeScore += p;
     if (lifeScore >= 1500) {
@@ -227,6 +229,14 @@
   }
 
   function hurtWorm(x, y) {
+    if (shield && worm.invuln === 0) {
+      shield = false;
+      worm.invuln = 1.5;
+      SW.particles.burst('spark', worm.x, worm.y, 1);
+      SW.audio.chime(2);
+      SW.ui.toast('Shield absorbed the hit');
+      return;
+    }
     if (worm.hurt()) {
       lifeScore = 0;
       SW.audio.hurt();
@@ -265,6 +275,15 @@
     SW.hazards.update(h, worm, bossWave ? 0 : wave);
     SW.enemies.update(h, worm, bossWave ? 0 : wave);
     SW.boss.update(h, worm);
+    SW.pickups.update(h, worm, wave);
+
+    if (frenzyT > 0) {
+      frenzyT = Math.max(0, frenzyT - h);
+      worm.boost = 100;
+      if (frenzyT === 0) SW.ui.toast('Frenzy is over');
+    }
+    if (tremorT > 0) tremorT = Math.max(0, tremorT - h);
+    SW.prey.setTremor(tremorT > 0 ? Math.min(1, tremorT) : 0);
 
     for (const p of SW.underground.collide(worm)) {
       SW.particles.burst('thump', p.x, p.y, 0.6);
@@ -277,6 +296,40 @@
       SW.particles.burst('spice', c.x, c.y, c.big ? 1 : 0.4);
       SW.audio.chime(c.big ? 5 : 1);
       if (c.big) SW.ui.toast('Spice hoard +' + c.points);
+    }
+
+    for (const b of SW.pickups.collect(worm)) {
+      SW.particles.burst('spice', b.x, b.y, 1);
+      SW.fx.kick(0.25);
+      if (b.kind === 'bone') {
+        if (worm.addLife()) {
+          SW.ui.banner('Ancient Bone');
+          SW.ui.toast('+1 life');
+          SW.audio.chime(6);
+        } else {
+          addScore(300);
+          SW.ui.toast('Ancient Bone +300');
+          SW.audio.chime(5);
+        }
+      } else if (b.kind === 'frenzy') {
+        frenzyT = 10;
+        SW.ui.banner('Spice Frenzy!');
+        SW.ui.toast('Endless boost · points ×2');
+        SW.audio.chime(6);
+      } else if (b.kind === 'shield') {
+        shield = true;
+        SW.ui.toast('Sand Shield · blocks one hit');
+        SW.audio.chime(4);
+      } else if (b.kind === 'tremor') {
+        tremorT = 8;
+        SW.ui.toast('Tremor! Prey is frozen in fear');
+        SW.audio.chime(4);
+        SW.fx.kick(0.5);
+      } else if (b.kind === 'shock') {
+        shock = true;
+        SW.ui.toast('Shockwave ready · surface to unleash');
+        SW.audio.chime(4);
+      }
     }
 
     for (const e of SW.prey.tryEat(worm)) {
@@ -383,6 +436,16 @@
       if (ev.type === 'exit') {
         airVx = worm.vx;
         SW.particles.burst('splash', ev.x, ev.y, clamp(ev.power / 940, 0.3, 1));
+        if (shock) {
+          shock = false;
+          const n = SW.hazards.clearNear(ev.x, 800) + SW.enemies.clearNear(ev.x, 800);
+          SW.particles.burst('blast', ev.x, ev.y, 1);
+          SW.particles.burst('spark', ev.x, ev.y, 1);
+          SW.audio.boom();
+          SW.fx.kick(0.9);
+          SW.ui.toast('Shockwave! ' + n + ' destroyed');
+          if (n > 0) addScore(40 * n);
+        }
       } else if (ev.type === 'land') {
         if (worm.airTime >= 1.6) trick('Big air', 100);
         SW.particles.burst('splash', ev.x, ev.y, clamp(ev.power / 1200, 0.2, 0.8));
@@ -487,17 +550,41 @@
       ? { x: worm.x, amp: 14 * (1 - Math.max(0, worm.depth) / 160) } : null;
     SW.terrain.draw(ctx, cam, L, bump);
     SW.underground.draw(ctx, cam, L);
+    SW.pickups.draw(ctx, cam, L);
     SW.prey.draw(ctx, cam, L);
     SW.boss.draw(ctx, cam, L);
     const alpha = mode === 'play' && worm.invuln > 0 && Math.sin(time * 30) > 0 ? 0.35 : 1;
     SW.drawWorm(ctx, cam, worm, L, { alpha: alpha, rider: false, time: time });
+    if (mode === 'play' || mode === 'pause') {
+      const hx = worm.x - cam.x, hy = worm.y - cam.y;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      if (frenzyT > 0) {
+        const g = ctx.createRadialGradient(hx, hy, 0, hx, hy, 110);
+        g.addColorStop(0, 'rgba(255,140,40,' + (0.45 + 0.15 * Math.sin(time * 12)) + ')');
+        g.addColorStop(1, 'rgba(255,140,40,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(hx, hy, 110, 0, Math.PI * 2); ctx.fill();
+      }
+      if (shield) {
+        ctx.strokeStyle = 'rgba(140,220,255,' + (0.55 + 0.2 * Math.sin(time * 6)) + ')';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(hx, hy, 58, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (shock) {
+        ctx.strokeStyle = 'rgba(170,200,255,' + (0.4 + 0.3 * Math.sin(time * 20)) + ')';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(hx, hy, 46 + 4 * Math.sin(time * 9), 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+    }
     SW.hazards.draw(ctx, cam, L);
     SW.enemies.draw(ctx, cam, L);
     SW.particles.drawWorld(ctx, cam);
     SW.particles.drawStorm(ctx, cam, storm);
     cam.x -= sh.x; cam.y -= sh.y;
     if (mode !== 'menu') {
-      const items = SW.prey.radar().concat(SW.hazards.radar(), SW.underground.radar(), SW.enemies.radar(), SW.boss.radar());
+      const items = SW.prey.radar().concat(SW.hazards.radar(), SW.underground.radar(), SW.enemies.radar(), SW.boss.radar(), SW.pickups.radar());
       SW.ui.drawRadar(ctx, cam.w, worm, items, cam, storm);
       SW.ui.drawJoystick(ctx, SW.input.joystick(), zoom);
       SW.ui.hud({

@@ -118,7 +118,10 @@ html:not(.touch) .only-touch { display: none !important; }
   left: 50%;
   top: 28%;
   transform: translateX(-50%);
-  font-size: 44px;
+  font-size: clamp(24px, 4.4vw, 44px);
+  width: max-content;
+  max-width: 94vw;
+  text-align: center;
   letter-spacing: .3em;
   text-transform: uppercase;
   color: #ffd27a;
@@ -190,7 +193,10 @@ html:not(.touch) .only-touch { display: none !important; }
   top: 34%;
   left: 50%;
   transform: translate(-50%, 0);
-  font-size: 26px;
+  font-size: clamp(17px, 2.4vw, 26px);
+  width: max-content;
+  max-width: 90vw;
+  text-align: center;
   font-style: italic;
   color: #ffe2a8;
   opacity: 0;
@@ -515,3 +521,8 @@ html:not(.touch) .only-touch { display: none !important; }
   #fs-btn { right: calc(92px + env(safe-area-inset-right)); }
   #fs-btn svg { width: 14px; height: 14px; }
 }
+
+#lang-btn { display: block; margin: 12px auto 0; padding: 5px 16px; background: transparent; border: 1px solid rgba(243, 223, 179, .45); border-radius: 16px; color: #f3dfb3; font: inherit; font-size: 13px; letter-spacing: .12em; cursor: pointer; }
+#lang-btn:hover { background: rgba(243, 223, 179, .1); }
+@media (max-height: 450px) { #lang-btn { margin-top: 6px; padding: 3px 12px; font-size: 12px; } }
+@media (max-height: 500px) { #banner { top: 24%; } #toast { top: 38%; } }

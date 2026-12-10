@@ -25,11 +25,11 @@
   }
 
   function tankWant(w) {
-    return w >= 3 ? Math.min(2, w - 2) : 0;
+    return [0, 0, 0, 1, 1, 2, 1, 2, 2, 2][Math.min(w, 9)];
   }
 
   function probeWant(w) {
-    return w >= 4 ? Math.min(3, w - 3) : 0;
+    return [0, 0, 0, 0, 1, 1, 2, 2, 1, 2][Math.min(w, 9)];
   }
 
   function farX(worm) {
@@ -52,6 +52,13 @@
     time = 0;
   }
 
+  function trimFar(arr, want, worm) {
+    if (arr.length <= want) return;
+    for (let i = 0; i < arr.length; i++) {
+      if (Math.abs(arr[i].x - worm.x) > 1200) { arr.splice(i, 1); return; }
+    }
+  }
+
   function update(dt, worm, wave) {
     time += dt;
     const mult = 1 + 0.08 * (wave - 1);
@@ -61,6 +68,8 @@
     spawnT -= dt;
     if (spawnT <= 0) {
       spawnT = 1.5;
+      trimFar(tanks, tankWant(wave), worm);
+      trimFar(probes, probeWant(wave), worm);
       if (tanks.length < tankWant(wave)) {
         tanks.push({ x: farX(worm), dir: 1, aim: 0.3, cool: 2, flash: 0, y: 0, tilt: 0 });
       }
@@ -96,7 +105,7 @@
           ty: worm.y,
           ang: Math.atan2(worm.y - sy, worm.x - (mx + Math.cos(t.aim) * 38 * t.dir))
         });
-        t.cool = Math.max(1.6, 3.4 - 0.15 * wave);
+        t.cool = Math.max(2.4, 5.1 - 0.22 * wave);
         t.flash = 1;
       }
     }
@@ -266,5 +275,24 @@
 
   function strike(x, y) { strikes.push({ x: x, y: y, t: 0, missileY: 0, falling: false }); }
 
-  SW.enemies = { reset, update, draw, check, tryEat, radar, strike };
+  function clearNear(x, r) {
+    let n = 0;
+    for (let i = probes.length - 1; i >= 0; i--) {
+      const p = probes[i];
+      if (Math.abs(p.x - x) < r) {
+        SW.particles.burst('blast', p.x, p.y, 0.6);
+        probes.splice(i, 1);
+        n++;
+      }
+    }
+    for (let i = shells.length - 1; i >= 0; i--) {
+      const s = shells[i];
+      if (Math.abs(s.x - x) < r) {
+        shells.splice(i, 1);
+      }
+    }
+    return n;
+  }
+
+  SW.enemies = { reset, update, draw, check, tryEat, radar, strike, clearNear };
 })();

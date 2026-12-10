@@ -8,6 +8,8 @@
   let nextId = 1;
   let storm = 0;
   function setStorm(s) { storm = s; }
+  let tremor = 0;
+  function setTremor(v) { tremor = v; }
 
   const KINDS = {
     smuggler: { r: 14, pts: 10, food: 12, alt: null, speed: 45 },
@@ -25,7 +27,7 @@
       case 'harvester': return Math.min(3, 1 + Math.floor(w / 3));
       case 'thopter': return 1 + Math.floor(w / 2);
       case 'transport': return w >= 2 ? 1 + Math.floor(w / 4) : 0;
-      case 'rigged': return w >= 4 ? Math.min(2, w - 3) : 0;
+      case 'rigged': return [0, 0, 0, 0, 0, 1, 1, 1, 2, 2, 0][Math.min(w, 10)];
     }
     return 0;
   }
@@ -81,6 +83,10 @@
         let n = 0;
         for (let i = 0; i < list.length; i++) if (list[i].kind === kind) n++;
         if (n < want(kind, wave)) spawn(kind, worm);
+        else if (kind === 'rigged' && n > want(kind, wave)) {
+          const i = list.findIndex(p => p.kind === 'rigged' && Math.abs(p.x - worm.x) > 1200);
+          if (i >= 0) list.splice(i, 1);
+        }
       }
     }
 
@@ -114,7 +120,7 @@
         if (Math.abs(p.x - p.home) > 900 && (p.x - p.home) * p.dir > 0) p.dir = -p.dir;
       }
 
-      p.x += p.dir * speed * (1 - 0.45 * storm) * dt;
+      p.x += p.dir * speed * (1 - 0.45 * storm) * (1 - tremor) * dt;
       if (p.x < Wd.WALL + 40) {
         p.x = Wd.WALL + 40;
         p.dir = 1;
@@ -184,5 +190,5 @@
     p.x = x; p.home = x; setAltitude(p);
   }
 
-  SW.prey = { reset, update, draw, tryEat, radar, count, setStorm, add };
+  SW.prey = { reset, update, draw, tryEat, radar, count, setStorm, setTremor, add };
 })();

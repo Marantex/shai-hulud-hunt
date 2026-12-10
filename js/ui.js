@@ -2,6 +2,8 @@
   'use strict';
   const SW = window.SW = window.SW || {};
 
+  function tr(s) { return SW.i18n ? SW.i18n.t(s) : s; }
+
   const el = {};
   const prev = {
     score: '', wave: '', best: '', goal: '',
@@ -33,7 +35,7 @@
     const wave = s.waves ? Math.floor(s.wave) + ' / ' + s.waves : String(Math.floor(s.wave));
     if (wave !== prev.wave) { prev.wave = wave; el.wave.textContent = wave; }
     if (s.goal !== undefined) {
-      const goal = s.goal === 0 ? 'Boss' : Math.min(s.kills, s.goal) + ' / ' + s.goal;
+      const goal = s.goal === 0 ? tr('Boss') : Math.min(s.kills, s.goal) + ' / ' + s.goal;
       if (goal !== prev.goal) { prev.goal = goal; el.goal.textContent = goal; }
     }
     const best = String(Math.floor(s.best));
@@ -126,7 +128,7 @@
   }
 
   function showUpgrades(wave, list, onPick) {
-    el['upgrade-title'].textContent = 'Wave ' + wave + ' cleared';
+    el['upgrade-title'].textContent = tr('Wave') + ' ' + wave + ' ' + tr('cleared');
     el['upgrade-cards'].innerHTML = '';
 
     let done = false;
@@ -163,17 +165,17 @@
 
       const spanName = document.createElement('span');
       spanName.className = 'card-name';
-      spanName.textContent = item.name;
+      spanName.textContent = tr(item.name);
       btn.appendChild(spanName);
 
       const spanDesc = document.createElement('span');
       spanDesc.className = 'card-desc';
-      spanDesc.textContent = item.desc;
+      spanDesc.textContent = tr(item.desc);
       btn.appendChild(spanDesc);
 
       const spanKey = document.createElement('span');
       spanKey.className = 'card-key only-desktop';
-      spanKey.textContent = 'Press ' + (i + 1);
+      spanKey.textContent = tr('Press') + ' ' + (i + 1);
       btn.appendChild(spanKey);
 
       btn.addEventListener('click', function () { pick(i); });
@@ -198,21 +200,21 @@
   }
 
   function banner(text) {
-    el.banner.textContent = text;
+    el.banner.textContent = tr(text);
     el.banner.classList.add('show');
     clearTimeout(bannerTimer);
     bannerTimer = setTimeout(function () {
       el.banner.classList.remove('show');
-    }, 2200);
+    }, 2800);
   }
 
   function toast(text) {
-    el.toast.textContent = text;
+    el.toast.textContent = tr(text);
     el.toast.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
       el.toast.classList.remove('show');
-    }, 1100);
+    }, 2000);
   }
 
   function frame(dt) {
@@ -282,10 +284,10 @@
         const h1 = hash(i * 7.1 + f * 3.3);
         const h2 = hash(i * 3.7 + f * 9.1);
         if (h1 < 0.55 * noise) continue;
-        ctx.fillStyle = o.kind === 'deposit' ? '#ffb347' : (o.bad ? '#ff4a3a' : '#7ae06a');
+        ctx.fillStyle = o.color || (o.kind === 'deposit' ? '#ffb347' : (o.bad ? '#ff4a3a' : '#7ae06a'));
         ctx.fillRect(mx(o.x) + (h2 - 0.5) * 60 * noise - 2, my(o.y) - 2, 4, 4);
       } else {
-        ctx.fillStyle = o.kind === 'deposit' ? '#ffb347' : (o.bad ? '#ff4a3a' : '#7ae06a');
+        ctx.fillStyle = o.color || (o.kind === 'deposit' ? '#ffb347' : (o.bad ? '#ff4a3a' : '#7ae06a'));
         ctx.fillRect(mx(o.x) - 2, my(o.y) - 2, 4, 4);
       }
     }
@@ -311,7 +313,7 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = 'rgba(255,120,80,' + (0.5 + 0.5 * Math.sin(cam.t * 8)) * noise + ')';
-      ctx.fillText('STATIC', (x0 + x1) / 2, y0 + h / 2);
+      ctx.fillText(tr('STATIC'), (x0 + x1) / 2, y0 + h / 2);
     }
 
     ctx.restore();

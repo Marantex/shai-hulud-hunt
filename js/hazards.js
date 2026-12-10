@@ -19,11 +19,11 @@
   let time = 0;
 
   function mineWant(w) {
-    return Math.min(7, 2 + w);
+    return [2, 3, 4, 3, 3, 2, 2, 2, 2, 2][Math.min(w, 9)];
   }
 
   function bomberWant(w) {
-    return Math.min(4, Math.floor((w + 1) / 2));
+    return [0, 1, 1, 2, 2, 2, 2, 2, 2, 3][Math.min(w, 9)];
   }
 
   function farX(worm, minDist) {
@@ -45,6 +45,13 @@
     time = 0;
   }
 
+  function trimFar(arr, want, worm) {
+    if (arr.length <= want) return;
+    for (let i = 0; i < arr.length; i++) {
+      if (Math.abs(arr[i].x - worm.x) > 1200) { arr.splice(i, 1); return; }
+    }
+  }
+
   function update(dt, worm, wave) {
     const Wd = SW.WORLD;
     const T = SW.terrain;
@@ -54,6 +61,7 @@
     spawnT -= dt;
     if (spawnT <= 0) {
       spawnT = 1;
+      trimFar(bombers, bomberWant(wave), worm);
       if (mines.length < mineWant(wave)) {
         mines.push({ x: farX(worm, 600), phase: Math.random() * 6.28, age: 0, life: 30 + Math.random() * 10 });
       }
@@ -291,5 +299,18 @@
     return out;
   }
 
-  SW.hazards = { reset, update, draw, check, radar };
+  function clearNear(x, r) {
+    let n = 0;
+    for (let i = mines.length - 1; i >= 0; i--) {
+      const m = mines[i];
+      if (Math.abs(m.x - x) < r) {
+        SW.particles.burst('blast', m.x, m.y, 0.6);
+        mines.splice(i, 1);
+        n++;
+      }
+    }
+    return n;
+  }
+
+  SW.hazards = { reset, update, draw, check, radar, clearNear };
 })();
