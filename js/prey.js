@@ -25,7 +25,7 @@
       case 'harvester': return Math.min(3, 1 + Math.floor(w / 3));
       case 'thopter': return 1 + Math.floor(w / 2);
       case 'transport': return w >= 2 ? 1 + Math.floor(w / 4) : 0;
-      case 'rigged': return w >= 4 ? Math.min(4, w - 3) : 0;
+      case 'rigged': return w >= 4 ? Math.min(2, w - 3) : 0;
     }
     return 0;
   }

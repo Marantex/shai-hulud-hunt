@@ -19,11 +19,11 @@
   let time = 0;
 
   function mineWant(w) {
-    return Math.min(10, 2 + w);
+    return Math.min(7, 2 + w);
   }
 
   function bomberWant(w) {
-    return Math.min(5, Math.floor((w + 1) / 2));
+    return Math.min(4, Math.floor((w + 1) / 2));
   }
 
   function farX(worm, minDist) {

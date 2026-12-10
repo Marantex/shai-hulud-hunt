@@ -25,11 +25,11 @@
   }
 
   function tankWant(w) {
-    return w >= 3 ? Math.min(3, w - 2) : 0;
+    return w >= 3 ? Math.min(2, w - 2) : 0;
   }
 
   function probeWant(w) {
-    return w >= 4 ? Math.min(5, w - 2) : 0;
+    return w >= 4 ? Math.min(3, w - 3) : 0;
   }
 
   function farX(worm) {
