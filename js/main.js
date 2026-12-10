@@ -207,10 +207,8 @@
     for (const ev of worm.events) {
       if (ev.type === 'exit') {
         SW.particles.burst('splash', ev.x, ev.y, clamp(ev.power / 940, 0.3, 1));
-        SW.audio.splash(clamp(ev.power / 940, 0.2, 1));
       } else if (ev.type === 'land') {
         SW.particles.burst('splash', ev.x, ev.y, clamp(ev.power / 1200, 0.2, 0.8));
-        SW.audio.splash(0.4);
       } else if (ev.type === 'hurt') {
         SW.particles.burst('splash', ev.x, ev.y, 0.8);
         SW.particles.burst('spark', ev.x, ev.y, 0.6);

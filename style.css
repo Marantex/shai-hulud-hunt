@@ -185,15 +185,6 @@ html:not(.touch) .only-touch { display: none !important; }
 #fs-btn.on .fs-enter { display: none; }
 #fs-btn.on .fs-exit { display: inline; }
 
-#ios-hint {
-  margin: 4px 0 12px;
-  font-size: 13px;
-  color: #ffd27a;
-  font-style: italic;
-}
-
-#ios-hint b { font-style: normal; letter-spacing: .04em; }
-
 #toast {
   position: fixed;
   top: 34%;
